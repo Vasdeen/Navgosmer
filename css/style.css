@@ -704,6 +704,8 @@ input {
   }
 
   .topbar-side .topbar-meta {
+    flex-shrink: 1;
+    min-width: 0;
     margin: 0;
     font-size: 14px;
     font-weight: 500;
@@ -982,7 +984,7 @@ summary:focus-visible {
     grid-template-columns: var(--list-w) minmax(0, 1fr);
   }
 
-  .detail-pane {
+  .center-col {
     transition: margin-right 0.2s ease;
   }
 
@@ -991,7 +993,7 @@ summary:focus-visible {
   }
 
   /* открытые фильтры не перекрывают карточку, а сдвигают её */
-  .layout:has(.filters-pane.open) .detail-pane {
+  .layout:has(.filters-pane.open) .center-col {
     margin-right: var(--side-w);
   }
 
@@ -1061,10 +1063,6 @@ summary:focus-visible {
   border-bottom: 1px solid var(--line);
 }
 
-.detail-meta .meta-item:nth-child(-n + 2) {
-  border-top: 2px solid var(--ink);
-}
-
 @media (max-width: 820px) {
   .detail-meta .meta-item:nth-child(2) {
     border-top: none;
@@ -1092,6 +1090,331 @@ summary:focus-visible {
   align-items: center;
 }
 
+/* Переключатель «все меры / только конкурсы» */
+
+.mode-filter {
+  margin-inline: 0;
+  padding: 0;
+  border: none;
+}
+
+.mode-filter legend {
+  margin-bottom: 8px;
+  padding: 0;
+  font-family: var(--font-display);
+  font-size: 15px;
+  font-weight: 700;
+}
+
+.mode-switch {
+  position: relative;
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  padding: 3px;
+  border-radius: var(--radius-block);
+  background: #e9eeef;
+}
+
+.mode-switch input {
+  position: absolute;
+  opacity: 0;
+  pointer-events: none;
+}
+
+.mode-switch label {
+  grid-row: 1;
+  position: relative;
+  z-index: 1;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 44px;
+  padding: 4px 8px;
+  font-size: 13px;
+  line-height: 1.25;
+  text-align: center;
+  color: var(--ink-muted);
+  cursor: pointer;
+}
+
+.mode-switch label[for="modeAll"] {
+  grid-column: 1;
+}
+
+.mode-switch label[for="modeContest"] {
+  grid-column: 2;
+}
+
+.mode-thumb {
+  position: absolute;
+  top: 3px;
+  bottom: 3px;
+  left: 3px;
+  width: calc(50% - 3px);
+  border-radius: 7px;
+  background: var(--teal);
+  transition: transform 0.2s ease;
+}
+
+#modeContest:checked ~ .mode-thumb {
+  transform: translateX(100%);
+}
+
+.mode-switch input:checked + label {
+  color: #fff;
+  font-weight: 500;
+}
+
+.mode-switch input:focus-visible + label {
+  outline: 2px solid var(--teal);
+  outline-offset: 3px;
+}
+
+/* Центральная колонка: вкладки, карточка, диаграмма */
+
+.center-col {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  min-height: 0;
+}
+
+.center-col > .detail-pane,
+.center-col > .chart-pane {
+  flex: 1;
+  min-height: 0;
+}
+
+.view-tabs {
+  display: flex;
+  gap: 24px;
+  padding: 0 var(--pane-pad);
+  border-bottom: 1px solid var(--line);
+}
+
+.view-tabs button {
+  padding: 12px 0 10px;
+  border: none;
+  border-bottom: 2px solid transparent;
+  background: none;
+  color: var(--ink-muted);
+  font-size: 15px;
+  cursor: pointer;
+}
+
+.view-tabs button[aria-pressed="true"] {
+  border-bottom-color: var(--teal);
+  color: var(--ink);
+  font-weight: 500;
+}
+
+/* Диаграмма */
+
+.chart-pane {
+  overflow-y: auto;
+  padding: 28px var(--pane-pad) 56px;
+  background: #eff4f4;
+  container-type: inline-size;
+}
+
+.chart-pane[hidden] {
+  display: none;
+}
+
+.chart-dims {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px;
+  margin-bottom: 12px;
+}
+
+.chart-dims button {
+  padding: 8px 14px;
+  border: none;
+  border-radius: var(--radius);
+  background: var(--bg);
+  color: var(--ink);
+  font-size: 14px;
+  cursor: pointer;
+}
+
+.chart-dims button[aria-pressed="true"] {
+  background: var(--teal);
+  color: #fff;
+}
+
+.chart-card {
+  padding: 18px 22px 22px;
+  border-radius: var(--radius-block);
+  background: var(--bg);
+}
+
+.chart-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  margin-bottom: 18px;
+}
+
+.chart-head h2 {
+  margin: 0;
+  font-family: var(--font-display);
+  font-size: 19px;
+  text-align: center;
+}
+
+.chart-arrow {
+  flex: 0 0 40px;
+  height: 40px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  border: 1px solid var(--line);
+  border-radius: var(--radius);
+  background: var(--bg);
+  color: var(--ink);
+  cursor: pointer;
+}
+
+.chart-arrow::before {
+  content: "";
+  width: 8px;
+  height: 8px;
+  border-top: 2px solid currentColor;
+  border-left: 2px solid currentColor;
+  transform: translateX(2px) rotate(-45deg);
+}
+
+.chart-arrow.next::before {
+  transform: translateX(-2px) rotate(135deg);
+}
+
+.chart-body {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 22px;
+}
+
+.chart-table {
+  width: 100%;
+}
+
+.chart-donut {
+  flex: 0 0 auto;
+  width: min(280px, 100%);
+}
+
+.chart-donut circle {
+  transition: opacity 0.15s;
+}
+
+.chart-total {
+  fill: var(--ink);
+  font-family: var(--font-display);
+  font-size: 34px;
+  font-weight: 700;
+}
+
+.chart-total-cap {
+  fill: var(--ink-faint);
+  font-size: 13px;
+}
+
+.chart-legend {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 15px;
+}
+
+.chart-legend td {
+  padding: 9px 0;
+  border-bottom: 1px solid var(--line-soft);
+  vertical-align: top;
+}
+
+.chart-name {
+  display: flex;
+  gap: 10px;
+  overflow-wrap: anywhere;
+}
+
+.chart-legend td + td {
+  width: 56px;
+  text-align: right;
+  font-variant-numeric: tabular-nums;
+}
+
+.chart-legend td:last-child {
+  color: var(--ink-faint);
+}
+
+.chart-legend tr.hover {
+  background: var(--bg-soft);
+}
+
+.chart-dot {
+  flex: 0 0 12px;
+  height: 12px;
+  margin-top: 5px;
+  border-radius: 3px;
+}
+
+.chart-note,
+.chart-empty {
+  margin: 14px 0 0;
+  font-size: 13px;
+  color: var(--ink-faint);
+}
+
+.chart-note:empty {
+  display: none;
+}
+
+@container (min-width: 680px) {
+  .chart-body {
+    flex-direction: row;
+    align-items: flex-start;
+    gap: 36px;
+  }
+
+  .chart-table {
+    flex: 1;
+    min-width: 0;
+  }
+}
+
+.meta-item .v.multiline {
+  white-space: pre-line;
+}
+
+.meta-item.wide {
+  grid-column: 1 / -1;
+}
+
+.chart-more {
+  margin-top: 14px;
+  padding: 0;
+  border: none;
+  background: none;
+  color: var(--teal);
+  font-size: 14px;
+  text-decoration: underline;
+  text-underline-offset: 3px;
+  cursor: pointer;
+}
+
+.chart-legend tr.sub .chart-name {
+  padding-left: 22px;
+  color: var(--ink-muted);
+}
+
+.tag-more {
+  font-size: 13px;
+  color: var(--ink-faint);
+}
+
 /* на широком экране число записей уже есть в шапке */
 @media (min-width: 1181px) {
   .list-pane-head .count {
@@ -1103,13 +1426,17 @@ summary:focus-visible {
   body:not(.printing-results) .topbar,
   body:not(.printing-results) .list-pane,
   body:not(.printing-results) .filters-pane,
+  body:not(.printing-results) .view-tabs,
+  body:not(.printing-results) .chart-pane,
   body:not(.printing-results) .detail-actions {
     display: none !important;
   }
 
-  body:not(.printing-results) .layout {
+  body:not(.printing-results) .layout,
+  body:not(.printing-results) .center-col {
     display: block;
     height: auto;
+    margin: 0;
   }
 
   body:not(.printing-results) .detail-pane {

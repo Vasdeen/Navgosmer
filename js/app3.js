@@ -261,6 +261,9 @@ const state = {
 
     npa: "",
 
+    // true — показывать только конкурсы
+    contestsOnly: false,
+
     selected: null
 };
 
@@ -345,11 +348,26 @@ function uniqueSorted(arr) {
 
 
 /*
- * Сферы реализации записи.
- * В данных поле хранится строкой-списком
- * "['Отрасль 1', 'Отрасль 2', ...]" либо обычным текстом;
- * возвращаем массив отдельных отраслей.
+ * Отрасли записи.
+ * В данных поле хранится строкой-списком "['Отрасль 1', 'Отрасль 2']"
+ * или обычным текстом через запятую: "наука, образование".
+ * В списке названия берутся из кавычек, поэтому запятая внутри
+ * названия не разрывает его. Первая буква делается заглавной,
+ * чтобы «наука» и «Наука» были одним значением.
  */
+function normalizeValues(values) {
+
+    return [
+        ...new Set(
+            values
+                .map(v => v.trim())
+                .filter(Boolean)
+                .map(v => v.charAt(0).toUpperCase() + v.slice(1))
+        )
+    ];
+}
+
+
 function getSpheres(item) {
 
     const raw =
@@ -364,20 +382,69 @@ function getSpheres(item) {
         const items = [
             ...raw.matchAll(/'([^']*)'|"([^"]*)"/g)
         ]
-            .map(m => (m[1] ?? m[2]).trim())
-            .filter(Boolean);
+            .map(m => m[1] ?? m[2]);
 
         if (items.length) {
-            return items;
+            return normalizeValues(items);
         }
 
         // Скобки есть, кавычек нет: "[Отрасль]" — берём как одну отрасль.
-        const inner = raw.replace(/^\[|\]$/g, "").trim();
-
-        return inner ? [inner] : [];
+        return normalizeValues([raw.replace(/^\[|\]$/g, "")]);
     }
 
-    return [raw];
+    return normalizeValues(raw.split(/[,;\n]/));
+}
+
+
+/*
+ * Операторы / инициаторы записи.
+ * Правило разбора — в extras.js (splitValues): по «;» и по запятой
+ * перед заглавной буквой или кавычкой, чтобы не разрывать названия
+ * вроде «Министерство промышленности, энергетики и инноваций».
+ */
+function getOperators(item) {
+
+    const raw = item["Оператор меры поддержки/инициатор"];
+
+    // Основной разбор — extras.js (аккуратнее с названиями министерств).
+    // Fallback — если extras ещё не загружен: «;» и запятая перед заглавной.
+    if (typeof DigestExtras !== "undefined" && DigestExtras.splitValues) {
+        return DigestExtras.splitValues(raw);
+    }
+
+    const seen = Object.create(null);
+    return String(raw || "")
+        .split(/\s*;\s*|\s*,\s*(?=[A-ZА-ЯЁ«"])/)
+        .map(part => part.trim())
+        .filter(part => {
+            if (!part || seen[part]) return false;
+            seen[part] = true;
+            return true;
+        });
+}
+
+
+/*
+ * Конкурс: в названии есть «конкурс» или «отбор»,
+ * либо в столбце окончания конкурса стоит дата.
+ * Отдельного столбца с этим признаком в CSV нет.
+ */
+function isContest(item) {
+
+    return /конкурс|(^|[^а-яё])отбор/i.test(
+        item["Название события (если есть)"] || ""
+    ) || Boolean(
+        dateToComparable(item["Срок проведения конкурса (окончание)"])
+    );
+}
+
+
+function plural(n) {
+
+    return {
+        one: "запись",
+        few: "записи"
+    }[new Intl.PluralRules("ru").select(n)] || "записей";
 }
 
 
@@ -412,8 +479,8 @@ function matchesFilters(item) {
     const site =
         getSite(item);
 
-    const operator =
-        item["Оператор меры поддержки/инициатор"] || "";
+    const operators =
+        getOperators(item);
 
     const type =
         item["Тип меры поддержки"] || "";
@@ -444,6 +511,15 @@ function matchesFilters(item) {
         item[
             "Реквизиты НПА, регламентирующего поддержку"
         ] || "";
+
+
+    /*
+     * Только конкурсы
+     */
+
+    if (state.contestsOnly && !isContest(item)) {
+        return false;
+    }
 
 
     /*
@@ -500,7 +576,7 @@ function matchesFilters(item) {
 
     if (
         state.operators.size &&
-        !state.operators.has(operator)
+        !operators.some(o => state.operators.has(o))
     ) {
         return false;
     }
@@ -775,13 +851,22 @@ function render() {
     /*
      * Счётчик
      */
-    console.log(filtered);
+    DigestExtras.setData(
+        filtered.map(item => ({
+            type: item["Тип меры поддержки"],
+            kind: item["Вид меры поддержки"],
+            site: getSite(item),
+            sphere: getSpheres(item),
+            operator: getOperators(item)
+        }))
+    );
+
     const listCount =
         document.getElementById("listCount");
 
     if (listCount) {
         listCount.textContent =
-            `${filtered.length} записей`;
+            `${filtered.length} ${plural(filtered.length)}`;
     }
 
 
@@ -790,7 +875,7 @@ function render() {
 
     if (topbarMeta) {
         topbarMeta.textContent =
-            `${filtered.length} из ${DATA.length} записей`;
+            `${filtered.length} из ${DATA.length} ${plural(DATA.length)}`;
     }
 
 
@@ -829,11 +914,6 @@ function render() {
             item[
                 "Название события (если есть)"
             ] || "Без названия";
-
-        const sphere =
-            item[
-                "Отрасль экономики"
-            ] || "—";
 
         const publicationDate =
             item[
@@ -1024,12 +1104,7 @@ function render() {
         document.getElementById("operatorChips"),
 
         uniqueSorted(
-            DATA.map(
-                item =>
-                    item[
-                        "Оператор меры поддержки/инициатор"
-                    ]
-            )
+            DATA.flatMap(getOperators)
         ),
 
         state.operators,
@@ -1091,15 +1166,23 @@ function renderDetail(item) {
             "Срок проведения конкурса (окончание)"
         ] || "—";
 
+    const spheres =
+        getSpheres(item);
+
     const sphere =
-        item[
-            "Отрасль экономики"
-        ] || "—";
+        spheres.join(", ") || "—";
+
+    // в шапке карточки первые три отрасли, полный список ниже
+    const sphereTags =
+        spheres.slice(0, 3)
+            .map(s => `<span class="tag">${s}</span>`)
+            .join("") +
+        (spheres.length > 3
+            ? `<span class="tag-more">ещё ${spheres.length - 3}</span>`
+            : "");
 
     const operator =
-        item[
-            "Оператор меры поддержки/инициатор"
-        ] || "—";
+        getOperators(item).join(", ") || "—";
 
     const recipients =
         item[
@@ -1132,9 +1215,7 @@ function renderDetail(item) {
                     : ""
             }
 
-            <span class="tag">
-                ${sphere}
-            </span>
+            ${sphereTags}
 
         </div>
 
@@ -1199,7 +1280,7 @@ function renderDetail(item) {
             </div>
 
 
-            <div class="meta-item">
+            <div class="meta-item${spheres.length > 3 ? " wide" : ""}">
 
                 <div class="k">
                     Отрасль экономики
@@ -1287,9 +1368,7 @@ function renderDetail(item) {
                     Получатели меры
                 </div>
 
-                <div class="v">
-                    ${recipients}
-                </div>
+                <div class="v multiline">${recipients.trim()}</div>
 
             </div>
 
@@ -1303,9 +1382,7 @@ function renderDetail(item) {
                     Размер оказываемой поддержки
                 </div>
 
-                <div class="v">
-                    ${amount}
-                </div>
+                <div class="v multiline">${amount.trim()}</div>
 
             </div>
 
@@ -1557,6 +1634,7 @@ if (resetFilters) {
             syncPeriodButtons();
 
             state.npa = "";
+            state.contestsOnly = false;
 
             if (pubFrom) {
                 pubFrom.value = "";
@@ -1587,6 +1665,25 @@ if (resetFilters) {
         }
     );
 }
+
+
+/* =========================================================
+   Переключатель «только конкурсы» (событие из extras.js)
+   ========================================================= */
+
+document.addEventListener(
+    "digest:contestmode",
+    e => {
+
+        state.contestsOnly =
+            e.detail.contestsOnly;
+
+        // данные ещё не загружены — применится при первом render()
+        if (DATA.length) {
+            render();
+        }
+    }
+);
 
 
 /* =========================================================
@@ -1674,7 +1771,7 @@ function downloadResultsPDF() {
             title: value(item, "Название события (если есть)"),
             type: value(item, "Тип меры поддержки"),
             kind: value(item, "Вид меры поддержки"),
-            sphere: value(item, "Отрасль экономики"),
+            sphere: getSpheres(item).join(", ") || "—",
             operator: value(
                 item,
                 "Оператор меры поддержки/инициатор"
@@ -1756,7 +1853,7 @@ function downloadResultsPDF() {
                     <div>
                         <h1>Дайджест мер поддержки</h1>
                         <p>
-                            Результат поиска · ${filtered.length} записей ·
+                            Результат поиска · ${filtered.length} ${plural(filtered.length)} ·
                             ${escapeHTML(dateLabel)}
                         </p>
                     </div>
@@ -1866,11 +1963,13 @@ function downloadResultsPDF() {
                     break-after: avoid;
                 }
 
-                /* Карточки длиннее страницы должны разрываться,
-                   поэтому break-inside: avoid здесь нельзя. */
+                /* Меру целиком на страницу: не рвём карточку пополам.
+                   Если одна мера выше страницы, движок всё равно продолжит
+                   на следующей, но обычные карточки переносятся целиком. */
                 .digest-card {
-                    break-inside: auto;
-                    page-break-inside: auto;
+                    break-inside: avoid;
+                    page-break-inside: avoid;
+                    -webkit-column-break-inside: avoid;
                     border: 1px solid #dce2e8;
                     border-radius: 6px;
                     background: #f7f9fb;
@@ -1879,7 +1978,11 @@ function downloadResultsPDF() {
                 }
 
                 .digest-card-top,
-                .digest-card h2 {
+                .digest-card h2,
+                .digest-card-meta,
+                .digest-card-block {
+                    break-inside: avoid;
+                    page-break-inside: avoid;
                     break-after: avoid;
                     page-break-after: avoid;
                 }
@@ -1936,7 +2039,7 @@ function downloadResultsPDF() {
 
             if (button) {
                 button.disabled = false;
-                button.textContent = "Скачать PDF";
+                button.textContent = "Скачать результат поиска в PDF";
             }
 
             window.removeEventListener("afterprint", cleanup);
@@ -1962,7 +2065,7 @@ function downloadResultsPDF() {
 
         if (button) {
             button.disabled = false;
-            button.textContent = "Скачать PDF";
+            button.textContent = "Скачать результат поиска в PDF";
         }
     }
 }
@@ -1989,6 +2092,10 @@ async function init() {
 
         DATA =
             await loadCSV();
+
+        // браузер мог восстановить положение переключателя
+        state.contestsOnly =
+            DigestExtras.contestsOnly();
 
 
         console.log(

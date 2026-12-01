@@ -57,21 +57,50 @@
     <div id="listItems"></div>
   </aside>
 
-  <main class="detail-pane" id="detailPane">
-    <div class="placeholder">
-      <svg width="48" height="48" viewBox="0 0 24 24" fill="none" aria-hidden="true">
-        <path d="M4 4h16v16H4z" stroke="currentColor" stroke-width="1.2"/>
-        <path d="M8 9h8M8 13h5" stroke="currentColor" stroke-width="1.2" stroke-linecap="round"/>
-      </svg>
-      <p>Выберите публикацию слева, чтобы увидеть подробности</p>
+  <div class="center-col">
+    <div class="view-tabs" role="group" aria-label="Вид центральной панели">
+      <button type="button" id="tabCard" aria-pressed="true">Публикация</button>
+      <button type="button" id="tabChart" aria-pressed="false">Диаграмма</button>
     </div>
-  </main>
+    <main class="detail-pane" id="detailPane">
+      <div class="placeholder">
+        <svg width="48" height="48" viewBox="0 0 24 24" fill="none" aria-hidden="true">
+          <path d="M4 4h16v16H4z" stroke="currentColor" stroke-width="1.2"/>
+          <path d="M8 9h8M8 13h5" stroke="currentColor" stroke-width="1.2" stroke-linecap="round"/>
+        </svg>
+        <p>Выберите публикацию слева, чтобы увидеть подробности</p>
+      </div>
+    </main>
+    <section class="chart-pane" id="chartPane" aria-labelledby="chartTitle" hidden>
+      <div class="chart-dims" id="chartDims" role="group" aria-label="Что показывать на диаграмме"></div>
+      <div class="chart-card">
+        <div class="chart-head">
+          <button type="button" class="chart-arrow prev" id="chartPrev" aria-label="Предыдущий разрез"></button>
+          <h2 id="chartTitle"></h2>
+          <button type="button" class="chart-arrow next" id="chartNext" aria-label="Следующий разрез"></button>
+        </div>
+        <div class="chart-body" id="chartBody"></div>
+        <p class="chart-note" id="chartNote"></p>
+      </div>
+    </section>
+  </div>
 
   <aside class="filters-pane" id="filtersPane">
     <div class="filters-head">
       <h2>Фильтры</h2>
       <button class="reset-link" id="resetFilters">Сбросить всё</button>
     </div>
+
+    <fieldset class="filter-group mode-filter">
+      <legend>Показывать</legend>
+      <div class="mode-switch">
+        <input type="radio" name="showMode" id="modeAll" value="all" checked>
+        <label for="modeAll">Все меры поддержки</label>
+        <input type="radio" name="showMode" id="modeContest" value="contest">
+        <label for="modeContest">Только конкурсы</label>
+        <span class="mode-thumb" aria-hidden="true"></span>
+      </div>
+    </fieldset>
 
     <div class="filter-group">
       <div class="label">Тип поддержки</div>
@@ -137,6 +166,7 @@
 
 <div id="printResults" class="print-only"></div>
 
+<script src="js/extras.js"></script>
 <script src="js/app3.js"></script>
 </body>
 </html>

@@ -161,6 +161,9 @@
   .detail-head{ flex-wrap: wrap; }
   .detail-actions .btn{ width: 100%; justify-content: center; }
 
+  /* Диаграмма */
+  .chart-pane{ order: 0; overflow: visible; padding: 16px 10px 28px; }
+
   /* Окно «Выбрать версию» */
   .version-overlay{ padding: 16px; }
   .version-modal{
@@ -212,6 +215,17 @@
       <button class="reset-link" id="resetFilters" type="button">Сбросить всё</button>
       <button class="m-collapse" type="button" aria-label="Свернуть или развернуть фильтры"></button>
     </div>
+
+    <fieldset class="filter-group mode-filter">
+      <legend>Показывать</legend>
+      <div class="mode-switch">
+        <input type="radio" name="showMode" id="modeAll" value="all" checked>
+        <label for="modeAll">Все меры поддержки</label>
+        <input type="radio" name="showMode" id="modeContest" value="contest">
+        <label for="modeContest">Только конкурсы</label>
+        <span class="mode-thumb" aria-hidden="true"></span>
+      </div>
+    </fieldset>
 
     <div class="filter-group">
       <div class="label">Тип поддержки</div>
@@ -288,6 +302,20 @@
     </main>
   </section>
 
+  <!-- Диаграмма -->
+  <section class="chart-pane" id="chartPane" aria-labelledby="chartTitle">
+    <div class="chart-dims" id="chartDims" role="group" aria-label="Что показывать на диаграмме"></div>
+    <div class="chart-card">
+      <div class="chart-head">
+        <button type="button" class="chart-arrow prev" id="chartPrev" aria-label="Предыдущий разрез"></button>
+        <h2 id="chartTitle"></h2>
+        <button type="button" class="chart-arrow next" id="chartNext" aria-label="Следующий разрез"></button>
+      </div>
+      <div class="chart-body" id="chartBody"></div>
+      <p class="chart-note" id="chartNote"></p>
+    </div>
+  </section>
+
 </div>
 
 <div class="version-overlay" id="versionOverlay">
@@ -301,6 +329,7 @@
 
 <div id="printResults" class="print-only"></div>
 
+<script src="js/extras.js"></script>
 <script src="js/app3.js"></script>
 
 <script>

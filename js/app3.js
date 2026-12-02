@@ -160,7 +160,7 @@
 
 
     // Load CSV automatically.
-    async function loadCSV(fileName = window.currentCsv || "default2.csv") {
+    async function loadCSV(fileName = window.currentCsv || "default.csv") {
 
         try {
 
@@ -2137,7 +2137,7 @@ async function init() {
 
 //==================Выбор версии (CSV из папки data)============================
 
-const DEFAULT_CSV = "default2.csv";
+const DEFAULT_CSV = "measures_test.csv";
 
 // Статический сайт не может «прочитать папку» напрямую, поэтому:
 // 1) пробуем data/index.json (массив имён файлов);

@@ -2137,7 +2137,7 @@ async function init() {
 
 //==================Выбор версии (CSV из папки data)============================
 
-const DEFAULT_CSV = "measures_test.csv";
+const DEFAULT_CSV = "default2.csv";
 
 // Статический сайт не может «прочитать папку» напрямую, поэтому:
 // 1) пробуем data/index.json (массив имён файлов);

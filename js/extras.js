@@ -12,6 +12,7 @@
     { key: "type",     label: "Тип поддержки" },
     { key: "kind",     label: "Вид поддержки" },
     { key: "site",     label: "Сайт" },
+    { key: "group",    label: "Группа отраслей", multi: true },
     { key: "sphere",   label: "Отрасль", multi: true },
     { key: "operator", label: "Оператор", multi: true }
   ];
@@ -24,22 +25,29 @@
   var current = 0;
   var expanded = false;
 
-  /* Делит по «;», а по запятой только перед заглавной буквой или кавычкой.
-     Так не разрывается «Министерство промышленности, энергетики и инноваций». */
+  /* Делит по «;», запятой и переводу строки. Запятые внутри «…» и (…)
+     не считаются разделителем. Первая буква делается заглавной. */
   function splitValues(text) {
-    var seen = {};
-    // «;» — всегда разделитель.
-    // «,» — только если дальше заглавная / « / цифра+заглавная (новый орган),
-    // чтобы не рвать «Министерство промышленности, энергетики и инноваций».
-    return String(text || "")
-      .replace(/\u00a0/g, " ")
-      .split(/\s*;\s*|\s*,\s*(?=[A-ZА-ЯЁ«"0-9])/)
-      .map(function (v) { return v.trim().replace(/^[,;]+|[,;]+$/g, "").trim(); })
+    var out = [], cur = "", depth = 0, quote = false, seen = {};
+    String(text || "").split("").forEach(function (ch) {
+      if (ch === "«" || ch === "(") depth++;
+      else if ((ch === "»" || ch === ")") && depth > 0) depth--;
+      else if (ch === '"') quote = !quote;
+      if (!depth && !quote && (ch === "," || ch === ";" || ch === "\n")) {
+        out.push(cur); cur = "";
+      } else cur += ch;
+    });
+    out.push(cur);
+    return out
+      .map(function (v) { return v.trim().replace(/\s+/g, " "); })
       .filter(function (v) {
-        if (!v || v === "-" || v === "—" || seen[v]) return false;
+        if (!v) return false;
+        v = v.charAt(0).toUpperCase() + v.slice(1);
+        if (seen[v]) return false;
         seen[v] = true;
         return true;
-      });
+      })
+      .map(function (v) { return v.charAt(0).toUpperCase() + v.slice(1); });
   }
 
   function count(dim) {
@@ -249,4 +257,23 @@
     contestsOnly: contestsOnly
   };
   render();
+})();
+
+
+/* Заставка: минимум 1 секунда, закрывается, когда список готов */
+(function () {
+  var splash = document.getElementById("splash");
+  if (!splash) return;
+  var started = Date.now();
+  function off() {
+    splash.classList.add("off");
+    setTimeout(function () { splash.remove(); }, 450);
+  }
+  function check() {
+    var ready = document.querySelector("#listItems .item, #listItems .empty-msg");
+    var waited = Date.now() - started;
+    if ((ready && waited >= 1000) || waited > 6000) off();
+    else setTimeout(check, 100);
+  }
+  check();
 })();

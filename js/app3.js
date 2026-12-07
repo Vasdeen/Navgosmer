@@ -241,11 +241,15 @@ const state = {
 
     kinds: new Set(),
 
+    groups: new Set(),
+
     sites: new Set(),
 
     operators: new Set(),
 
     pubFrom: "",
+    issueFrom: "",
+    issueTo: "",
     pubTo: "",
 
     startFrom: "",
@@ -368,7 +372,7 @@ function normalizeValues(values) {
 }
 
 
-function getSpheres(item) {
+function parseSpheres(item) {
 
     const raw =
         String(item["Отрасль экономики"] || "").trim();
@@ -401,41 +405,134 @@ function getSpheres(item) {
  * Правило разбора — в extras.js (splitValues): по «;» и по запятой
  * перед заглавной буквой или кавычкой, чтобы не разрывать названия
  * вроде «Министерство промышленности, энергетики и инноваций».
+ * «(Нет оператора)» — пометка о пустом значении, а не оператор.
  */
-function getOperators(item) {
+function parseOperators(item) {
 
-    const raw = item["Оператор меры поддержки/инициатор"];
-
-    // Основной разбор — extras.js (аккуратнее с названиями министерств).
-    // Fallback — если extras ещё не загружен: «;» и запятая перед заглавной.
-    if (typeof DigestExtras !== "undefined" && DigestExtras.splitValues) {
-        return DigestExtras.splitValues(raw);
-    }
-
-    const seen = Object.create(null);
-    return String(raw || "")
-        .split(/\s*;\s*|\s*,\s*(?=[A-ZА-ЯЁ«"])/)
-        .map(part => part.trim())
-        .filter(part => {
-            if (!part || seen[part]) return false;
-            seen[part] = true;
-            return true;
-        });
+    return DigestExtras.splitValues(
+        item["Оператор меры поддержки/инициатор"]
+    ).filter(v => !/^\(?\s*нет оператора\s*\)?$/i.test(v));
 }
 
 
 /*
- * Конкурс: в названии есть «конкурс» или «отбор»,
- * либо в столбце окончания конкурса стоит дата.
- * Отдельного столбца с этим признаком в CSV нет.
+ * Конкурс: значение в столбце «Проверка на конкурс».
+ * В старых CSV этого столбца нет — тогда признак определяется
+ * по словам «конкурс», «отбор» в названии или по дате окончания.
  */
 function isContest(item) {
+
+    const flag = item["Проверка на конкурс"];
+
+    if (flag !== undefined) {
+        return /^(1(\.0)?|true|да)$/i.test(String(flag).trim());
+    }
 
     return /конкурс|(^|[^а-яё])отбор/i.test(
         item["Название события (если есть)"] || ""
     ) || Boolean(
         dateToComparable(item["Срок проведения конкурса (окончание)"])
     );
+}
+
+
+/*
+ * Одинаковые значения в разном написании (регистр, пробелы, точки,
+ * «ё/е») считаются одним. Показывается самый частый вариант.
+ */
+function canonKey(v) {
+
+    return String(v ?? "")
+        .replace(/ё/gi, "е")
+        .toLowerCase()
+        .replace(/[^\p{L}\p{N}]+/gu, "");
+}
+
+let canonSource = null;
+const canonMap = new Map();
+
+function ensureCanon() {
+
+    if (canonSource === DATA) return;
+
+    canonSource = DATA;
+    canonMap.clear();
+
+    const variants = new Map();
+
+    const add = v => {
+
+        const text = String(v ?? "").trim().replace(/\s+/g, " ");
+        const key = canonKey(text);
+
+        if (!key) return;
+
+        if (!variants.has(key)) variants.set(key, new Map());
+
+        const m = variants.get(key);
+        m.set(text, (m.get(text) || 0) + 1);
+    };
+
+    DATA.forEach(item => {
+        add(item["Тип меры поддержки"]);
+        add(item["Вид меры поддержки"]);
+        parseGroups(item).forEach(add);
+        parseSpheres(item).forEach(add);
+        parseOperators(item).forEach(add);
+    });
+
+    variants.forEach((m, key) => {
+
+        let best = "", n = -1;
+
+        m.forEach((count, text) => {
+            if (count > n) { best = text; n = count; }
+        });
+
+        canonMap.set(
+            key,
+            best.charAt(0).toUpperCase() + best.slice(1)
+        );
+    });
+}
+
+function canon(v) {
+
+    ensureCanon();
+
+    const text = String(v ?? "").trim().replace(/\s+/g, " ");
+
+    return canonMap.get(canonKey(text)) || text;
+}
+
+function uniq(arr) {
+    return [...new Set(arr.filter(Boolean))];
+}
+
+function getType(item) {
+    return canon(item["Тип меры поддержки"]);
+}
+
+function getKind(item) {
+    return canon(item["Вид меры поддержки"]);
+}
+
+function getSpheres(item) {
+    return uniq(parseSpheres(item).map(canon));
+}
+
+function getOperators(item) {
+    return uniq(parseOperators(item).map(canon));
+}
+
+/* Группа отраслей — новый столбец, значения через запятую */
+function parseGroups(item) {
+
+    return DigestExtras.splitValues(item["Группа отраслей"]);
+}
+
+function getGroups(item) {
+    return uniq(parseGroups(item).map(canon));
 }
 
 
@@ -468,13 +565,74 @@ function getSite(item) {
 }
 
 
+/*
+ * Поиск: пробелы приводятся к обычным, «ё» к «е», регистр не важен.
+ * Ищем по всем полям записи, включая «text» (полный текст новости),
+ * кроме служебных (id, error, usage, «Проверка …»).
+ */
+function normalizeText(value) {
+
+    return String(value ?? "")
+        .replace(/[\u00a0\u202f\u2009]/g, " ")
+        .replace(/ё/gi, "е")
+        .replace(/\s+/g, " ")
+        .trim()
+        .toLowerCase();
+}
+
+const haystackCache = new WeakMap();
+
+function getHaystack(item) {
+
+    let h = haystackCache.get(item);
+
+    if (h === undefined) {
+
+        h = normalizeText(
+            Object.entries(item)
+                .filter(([k]) =>
+                    !/^(id|error|usage)$/i.test(k) &&
+                    !/^Проверка/i.test(k)
+                )
+                .map(([, v]) => v)
+                .join(" ")
+        );
+
+        haystackCache.set(item, h);
+    }
+
+    return h;
+}
+
+
+/*
+ * Дата выпуска дайджеста. Если в CSV есть столбец
+ * «Дата выпуска дайджеста» — берём его, иначе дату публикации.
+ */
+function getIssueDate(item) {
+
+    return dateToComparable(
+        item["Дата выпуска дайджеста"] ?? item["Дата публикации"]
+    );
+}
+
+
+/*
+ * Отфильтрованные записи. Чем ниже запись в CSV, тем выше она в списке.
+ */
+function getFiltered() {
+
+    return DATA.filter(matchesFilters).reverse();
+}
+
+
 function matchesFilters(item) {
 
     const spheres =
         getSpheres(item);
 
     const kind =
-        item["Вид меры поддержки"] || "";
+        getKind(item) || "";
 
     const site =
         getSite(item);
@@ -483,7 +641,7 @@ function matchesFilters(item) {
         getOperators(item);
 
     const type =
-        item["Тип меры поддержки"] || "";
+        getType(item) || "";
 
     const publicationDate =
         dateToComparable(
@@ -518,6 +676,18 @@ function matchesFilters(item) {
      */
 
     if (state.contestsOnly && !isContest(item)) {
+        return false;
+    }
+
+
+    /*
+     * Группа отраслей
+     */
+
+    if (
+        state.groups.size &&
+        !getGroups(item).some(g => state.groups.has(g))
+    ) {
         return false;
     }
 
@@ -579,6 +749,24 @@ function matchesFilters(item) {
         !operators.some(o => state.operators.has(o))
     ) {
         return false;
+    }
+
+
+    /*
+     * Дата выпуска дайджеста
+     */
+
+    if (state.issueFrom || state.issueTo) {
+
+        const issue = getIssueDate(item);
+
+        if (
+            !issue ||
+            (state.issueFrom && issue < state.issueFrom) ||
+            (state.issueTo && issue > state.issueTo)
+        ) {
+            return false;
+        }
     }
 
 
@@ -709,57 +897,13 @@ function matchesFilters(item) {
 
     if (state.query) {
 
-        const query =
-            state.query.toLowerCase();
+        const words = normalizeText(state.query)
+            .split(" ")
+            .filter(Boolean);
 
-        const haystack = [
+        const haystack = getHaystack(item);
 
-            item["Месяц"],
-
-            item["Дата публикации"],
-
-            item["НПА"],
-
-            item[
-                "Реквизиты НПА, регламентирующего поддержку"
-            ],
-
-            item[
-                "Название события (если есть)"
-            ],
-
-            item["Тип меры поддержки"],
-
-            item["Вид меры поддержки"],
-
-            item["Отрасль экономики"],
-
-            item[
-                "Оператор меры поддержки/инициатор"
-            ],
-
-            item["Получатели меры"],
-
-            item["Размер оказываемой поддержки"],
-
-            item[
-                "Срок проведения конкурса (начало) /начало действия НПА"
-            ],
-
-            item[
-                "Срок проведения конкурса (окончание)"
-            ],
-
-            item["Ссылка"]
-
-        ]
-            .filter(Boolean)
-            .join(" ")
-            .toLowerCase();
-
-        if (
-            !haystack.includes(query)
-        ) {
+        if (!words.every(w => haystack.includes(w))) {
             return false;
         }
     }
@@ -845,7 +989,9 @@ function dateToComparable(value) {
 function render() {
 
     const filtered =
-        DATA.filter(matchesFilters);
+        getFiltered();
+
+    updateVersionLabel();
 
 
     /*
@@ -853,9 +999,10 @@ function render() {
      */
     DigestExtras.setData(
         filtered.map(item => ({
-            type: item["Тип меры поддержки"],
-            kind: item["Вид меры поддержки"],
+            type: getType(item),
+            kind: getKind(item),
             site: getSite(item),
+            group: getGroups(item),
             sphere: getSpheres(item),
             operator: getOperators(item)
         }))
@@ -961,20 +1108,20 @@ function render() {
             <div class="item-meta">
 
                 ${
-                    item["Тип меры поддержки"]
+                    getType(item)
                         ? `
                             <span class="tag">
-                                ${item["Тип меры поддержки"]}
+                                ${getType(item)}
                             </span>
                         `
                         : ""
                 }
 
                 ${
-                    item["Вид меры поддержки"]
+                    getKind(item)
                         ? `
                             <span class="tag">
-                                ${item["Вид меры поддержки"]}
+                                ${getKind(item)}
                             </span>
                         `
                         : ""
@@ -1049,7 +1196,7 @@ function render() {
         uniqueSorted(
             DATA.map(
                 item =>
-                    item["Тип меры поддержки"]
+                    getType(item)
             )
         ),
 
@@ -1069,7 +1216,7 @@ function render() {
         uniqueSorted(
             DATA.map(
                 item =>
-                    item["Вид меры поддержки"]
+                    getKind(item)
             )
         ),
 
@@ -1077,6 +1224,28 @@ function render() {
 
         render
     );
+
+
+    /*
+     * Фильтр групп отраслей (скрыт, если в CSV нет такого столбца)
+     */
+
+    const groupValues =
+        uniqueSorted(DATA.flatMap(getGroups));
+
+    buildChips(
+        document.getElementById("groupChips"),
+        groupValues,
+        state.groups,
+        render
+    );
+
+    const groupBox =
+        document.getElementById("groupChips")?.closest(".filter-group");
+
+    if (groupBox) {
+        groupBox.hidden = !groupValues.length;
+    }
 
 
     /*
@@ -1142,14 +1311,10 @@ function renderDetail(item) {
         ] || "не указано";
 
     const type =
-        item[
-            "Тип меры поддержки"
-        ] || "—";
+        getType(item) || "—";
 
     const kind =
-        item[
-            "Вид меры поддержки"
-        ] || "—";
+        getKind(item) || "—";
 
     const publicationDate =
         item[
@@ -1265,6 +1430,15 @@ function renderDetail(item) {
                 </div>
 
             </div>
+
+            ${
+                "Группа отраслей" in item
+                    ? `<div class="meta-item">
+                <div class="k">Группа отраслей</div>
+                <div class="v">${getGroups(item).join(", ") || "—"}</div>
+            </div>`
+                    : ""
+            }
 
 
             <div class="meta-item">
@@ -1434,6 +1608,25 @@ if (searchInput) {
 /* =========================================================
    Фильтры дат
    ========================================================= */
+
+const issueFrom =
+    document.getElementById("issueFrom");
+
+const issueTo =
+    document.getElementById("issueTo");
+
+[[issueFrom, "issueFrom"], [issueTo, "issueTo"]].forEach(([el, key]) => {
+
+    if (!el) return;
+
+    el.addEventListener("change", e => {
+
+        state[key] = e.target.value;
+
+        render();
+    });
+});
+
 
 const pubFrom =
     document.getElementById("pubFrom");
@@ -1618,12 +1811,19 @@ if (resetFilters) {
 
             state.kinds.clear();
 
+            state.groups.clear();
+
             state.sites.clear();
 
             state.operators.clear();
 
             state.pubFrom = "";
             state.pubTo = "";
+            state.issueFrom = "";
+            state.issueTo = "";
+
+            if (issueFrom) issueFrom.value = "";
+            if (issueTo) issueTo.value = "";
 
             state.startFrom = "";
             state.startTo = "";
@@ -1725,7 +1925,7 @@ function downloadResultsPDF() {
     const printRoot = document.getElementById("printResults");
 
     try {
-        const filtered = DATA.filter(matchesFilters);
+        const filtered = getFiltered();
 
         if (!filtered.length) {
             alert("Нет записей для формирования PDF.");
@@ -1769,8 +1969,9 @@ function downloadResultsPDF() {
                 "Реквизиты НПА, регламентирующего поддержку"
             ),
             title: value(item, "Название события (если есть)"),
-            type: value(item, "Тип меры поддержки"),
-            kind: value(item, "Вид меры поддержки"),
+            type: getType(item) || "—",
+            kind: getKind(item) || "—",
+            group: "Группа отраслей" in item ? (getGroups(item).join(", ") || "—") : "",
             sphere: getSpheres(item).join(", ") || "—",
             operator: value(
                 item,
@@ -1822,6 +2023,7 @@ function downloadResultsPDF() {
                         ${row("Отрасль экономики", f.sphere)}
                         ${row("Тип меры поддержки", f.type)}
                         ${row("Вид меры поддержки", f.kind)}
+                        ${f.group ? row("Группа отраслей", f.group) : ""}
                         ${row("Месяц", f.month)}
                         ${row("Дата публикации", f.publication)}
                         ${row("НПА", f.npa)}
@@ -1963,13 +2165,11 @@ function downloadResultsPDF() {
                     break-after: avoid;
                 }
 
-                /* Меру целиком на страницу: не рвём карточку пополам.
-                   Если одна мера выше страницы, движок всё равно продолжит
-                   на следующей, но обычные карточки переносятся целиком. */
+                /* Карточки длиннее страницы должны разрываться,
+                   поэтому break-inside: avoid здесь нельзя. */
                 .digest-card {
-                    break-inside: avoid;
-                    page-break-inside: avoid;
-                    -webkit-column-break-inside: avoid;
+                    break-inside: auto;
+                    page-break-inside: auto;
                     border: 1px solid #dce2e8;
                     border-radius: 6px;
                     background: #f7f9fb;
@@ -1978,11 +2178,7 @@ function downloadResultsPDF() {
                 }
 
                 .digest-card-top,
-                .digest-card h2,
-                .digest-card-meta,
-                .digest-card-block {
-                    break-inside: avoid;
-                    page-break-inside: avoid;
+                .digest-card h2 {
                     break-after: avoid;
                     page-break-after: avoid;
                 }
@@ -2139,6 +2335,48 @@ async function init() {
 
 const DEFAULT_CSV = "measures_test.csv";
 
+// Имя версии без «.csv»
+function versionName(fileName) {
+    return String(fileName).replace(/\.csv$/i, "");
+}
+
+function updateVersionLabel() {
+
+    const el = document.getElementById("currentVersionName");
+
+    if (el) {
+        el.textContent = versionName(window.currentCsv || DEFAULT_CSV);
+    }
+}
+
+// Скачать таблицу текущей версии: data/<имя>.xlsx
+async function downloadCurrentXlsx() {
+
+    const xlsxName =
+        (window.currentCsv || DEFAULT_CSV).replace(/\.csv$/i, ".xlsx");
+
+    const url = "data/" + encodeURIComponent(xlsxName);
+
+    try {
+        const r = await fetch(url, { method: "HEAD" });
+        if (!r.ok) throw new Error("HTTP " + r.status);
+    }
+    catch (e) {
+        alert("Файл " + xlsxName + " не найден в папке data.");
+        return;
+    }
+
+    const a = document.createElement("a");
+    a.href = url;
+    a.download = xlsxName;
+    document.body.appendChild(a);
+    a.click();
+    a.remove();
+}
+
+document.getElementById("downloadXlsxBtn")
+    ?.addEventListener("click", downloadCurrentXlsx);
+
 // Статический сайт не может «прочитать папку» напрямую, поэтому:
 // 1) пробуем data/index.json (массив имён файлов);
 // 2) пробуем список файлов, который отдаёт сервер для папки data/ (autoindex);
@@ -2248,7 +2486,7 @@ async function switchVersion(fileName) {
             const b = document.createElement("button");
             b.type = "button";
             b.className = "version-item" + (name === current ? " active" : "");
-            b.textContent = name;
+            b.textContent = versionName(name);
             if (name === current) {
                 const m = document.createElement("span");
                 m.className = "version-current";
@@ -2268,20 +2506,7 @@ async function switchVersion(fileName) {
             b.style.flex = "1";
             b.style.minWidth = "0";
 
-            const xlsxName = name.replace(/\.csv$/i, ".xlsx");
-            const dl = document.createElement("a");
-            dl.className = "version-download";
-            dl.textContent = "Скачать";
-            dl.href = "data/" + encodeURIComponent(xlsxName);
-            dl.setAttribute("download", xlsxName);
-            dl.title = "Скачать " + xlsxName;
-            dl.style.cssText = "display:flex;align-items:center;flex:none;padding:0 14px;" +
-                "border:1px solid currentColor;border-radius:6px;text-decoration:none;" +
-                "color:inherit;font:inherit;font-size:13px;cursor:pointer;white-space:nowrap;";
-            dl.addEventListener("click", e => e.stopPropagation());
-
             row.appendChild(b);
-            row.appendChild(dl);
             listEl.appendChild(row);
         });
     }

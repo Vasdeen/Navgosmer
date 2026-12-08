@@ -2359,7 +2359,7 @@ async function init() {
 
 //==================Выбор версии (CSV из папки data)============================
 
-const DEFAULT_CSV = "measures_test.csv";
+const DEFAULT_CSV = "default2.csv";
 
 // Имя версии без «.csv»
 function versionName(fileName) {
@@ -2596,6 +2596,14 @@ async function switchVersion(fileName) {
             row.appendChild(b);
             listEl.appendChild(row);
         });
+
+        const tools = document.createElement("div");
+        tools.className = "debug-tools";
+        tools.innerHTML =
+            '<div class="debug-title">Таблица текущей версии</div>' +
+            '<button type="button">Скачать таблицу XLSX</button>';
+        tools.querySelector("button").onclick = downloadCurrentXlsx;
+        listEl.appendChild(tools);
     }
 
     openBtn.addEventListener("click", open);

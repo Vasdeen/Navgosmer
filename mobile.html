@@ -2,6 +2,7 @@
 <html lang="ru">
 <head>
 <meta charset="UTF-8">
+<script src="js/metrika.js"></script>
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <meta name="theme-color" content="#1d626c">
 <title>Дайджест мер поддержки — Башкортостан</title>
@@ -180,6 +181,7 @@
 </style>
 </head>
 <body>
+<noscript><div><img src="https://mc.yandex.ru/watch/114948450" style="position:absolute;left:-9999px;" alt=""></div></noscript>
 <div class="splash" id="splash" aria-hidden="true">
   <svg width="72" height="72" viewBox="0 0 32 32" fill="none">
     <path d="M16 3 L26.5 9.1 V21.9 L16 28 L5.5 21.9 V9.1 Z" stroke="#1d626c" stroke-width="1.3" fill="none"/>
@@ -202,6 +204,7 @@
     </div>
   </div>
 
+  <button class="version-btn feedback-btn" id="feedbackBtn" type="button" title="Обратная связь" aria-label="Обратная связь">Отзыв</button>
   <button class="version-btn" id="versionBtn" type="button">Отладка</button>
 
   <div class="searchwrap">
@@ -258,7 +261,8 @@
       <div class="chip-list" id="groupChips"></div>
     </div>
 
-    <div class="filter-group" style="display: none;">
+    <!-- Фильтр по сайтам временно скрыт. Вернуть: убрать hidden -->
+    <div class="filter-group" hidden>
       <div class="label">Сайт</div>
       <div class="chip-list" id="siteChips"></div>
     </div>
@@ -307,7 +311,6 @@
       <span class="head-version" id="currentVersionName"></span>
       <button class="m-collapse" type="button" aria-label="Свернуть или развернуть список"></button>
       <button class="btn btn-ghost btn-small" id="downloadResultsBtn" type="button">Скачать результат поиска в PDF</button>
-      <button class="btn btn-ghost btn-small btn-xlsx" id="downloadXlsxBtn" style="display: none;" type="button">Скачать таблицу XLSX</button>
     </div>
     <div id="listItems"></div>
   </aside>
@@ -352,9 +355,9 @@
 
 <div id="printResults" class="print-only"></div>
 
-<script src="js/metrika.js"></script>
 <script src="js/extras.js"></script>
 <script src="js/app3.js"></script>
+<script src="js/feedback.js"></script>
 
 <script>
 (function () {

@@ -1,0 +1,4 @@
+# Отзывы не должны открываться по ссылке: читать их — по FTP / в файловом менеджере.
+<FilesMatch "\.(json|txt)$">
+  Require all denied
+</FilesMatch>

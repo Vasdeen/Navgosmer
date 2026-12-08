@@ -1,6 +1,6 @@
 /* Яндекс Метрика.
-   Вставьте номер счётчика в YM_ID (число из кабинета Метрики, раздел «Код счётчика»).
-   Пока там null, ничего не загружается и не отправляется. */
+   Номер счётчика — в YM_ID.
+   Счётчик подключён первым в <head> обеих страниц. */
 (function () {
   var YM_ID = 114948450;
 
@@ -18,7 +18,7 @@
     clickmap: true,
     trackLinks: true,
     accurateTrackBounce: true,
-    webvisor: true         // true — запись сессий; включать осознанно
+    webvisor: true
   });
 
   window.track = function (goal) { ym(YM_ID, "reachGoal", goal); };

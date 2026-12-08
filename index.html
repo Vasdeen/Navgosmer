@@ -47,7 +47,7 @@
   </div>
 
   <div class="topbar-side">
-    <button class="version-btn" id="versionBtn" type="button">Выбрать версию</button>
+    <button class="version-btn" id="versionBtn" type="button">Отладка</button>
     <button class="filters-toggle" id="filtersToggle">Фильтры</button>
     <div class="topbar-meta" id="topbarMeta">— из — записей</div>
   </div>
@@ -58,9 +58,8 @@
   <aside class="list-pane">
     <div class="list-pane-head">
       <div class="count" id="listCount"></div>
-      <h2>Публикации</h2>
+      <div class="head-row"><h2>Публикации</h2><span class="head-version" id="currentVersionName"></span></div>
       <button class="btn btn-ghost btn-small" id="downloadResultsBtn">Скачать результат поиска в PDF</button>
-      <div class="version-line">Версия: <b id="currentVersionName">—</b></div>
       <button class="btn btn-ghost btn-small btn-xlsx" id="downloadXlsxBtn" type="button">Скачать таблицу XLSX</button>
     </div>
     <div id="listItems"></div>
@@ -70,7 +69,7 @@
     <!-- Диаграмма временно скрыта (hidden). Чтобы вернуть: убрать hidden у .view-tabs -->
     <div class="view-tabs" hidden role="group" aria-label="Вид центральной панели">
       <button type="button" id="tabCard" aria-pressed="true">Публикация</button>
-      <button type="button" id="tabChart" aria-pressed="false">Диаграмма</button> 
+      <button type="button" id="tabChart" aria-pressed="false">Диаграмма</button>
     </div>
     <main class="detail-pane" id="detailPane">
       <div class="placeholder">
@@ -180,7 +179,7 @@
 <div class="version-overlay" id="versionOverlay">
   <div class="version-modal" role="dialog" aria-modal="true" aria-labelledby="versionTitle">
     <button class="version-back" id="versionBack" type="button">← Назад</button>
-    <h2 id="versionTitle">Выбрать версию</h2>
+    <h2 id="versionTitle">Отладка</h2>
     <p class="version-hint">Выпуски дайджеста</p>
     <div class="version-list" id="versionList"></div>
   </div>
@@ -188,6 +187,7 @@
 
 <div id="printResults" class="print-only"></div>
 
+<script src="js/metrika.js"></script>
 <script src="js/extras.js"></script>
 <script src="js/app3.js"></script>
 </body>

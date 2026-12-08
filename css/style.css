@@ -1509,3 +1509,21 @@ summary:focus-visible {
 @keyframes splash-pulse { 0%,100% { transform: scale(.92); opacity: .75; } 50% { transform: scale(1.04); opacity: 1; } }
 @media (prefers-reduced-motion: reduce) { .splash svg { animation: none; } }
 .filter-group[hidden]{display:none}
+
+.head-row { display: flex; align-items: baseline; justify-content: space-between; gap: 12px; }
+.head-version { font-size: 13.5px; color: var(--ink); font-weight: 500; text-align: right; }
+.head-version:empty { display: none; }
+
+/* Пароль на выборе версии */
+.version-pass { display: flex; flex-direction: column; gap: 10px; }
+.version-pass input {
+  height: 44px; padding: 0 14px; font: inherit; color: var(--ink);
+  border: 1px solid var(--line); border-radius: var(--radius); background: #fff;
+}
+.version-pass input:focus { outline: 2px solid var(--teal); outline-offset: 1px; }
+.version-pass button {
+  height: 44px; border: 0; border-radius: var(--radius); cursor: pointer;
+  background: var(--teal); color: #fff; font: inherit; font-weight: 500;
+}
+.version-pass button:hover { background: var(--teal-soft); }
+.version-pass .err { min-height: 18px; color: #b3412b; font-size: 13.5px; }

@@ -474,8 +474,8 @@ function ensureCanon() {
     };
 
     DATA.forEach(item => {
-        add(item["Тип меры поддержки"]);
-        add(item["Вид меры поддержки"]);
+        parseTypes(item).forEach(add);
+        parseKinds(item).forEach(add);
         parseGroups(item).forEach(add);
         parseSpheres(item).forEach(add);
         parseOperators(item).forEach(add);
@@ -509,12 +509,31 @@ function uniq(arr) {
     return [...new Set(arr.filter(Boolean))];
 }
 
+/* Тип и вид поддержки: в ячейке может быть несколько значений
+   через запятую или «;» — это отдельные пункты фильтра. */
+function parseTypes(item) {
+    return DigestExtras.splitValues(item["Тип меры поддержки"]);
+}
+
+function parseKinds(item) {
+    return DigestExtras.splitValues(item["Вид меры поддержки"]);
+}
+
+function getTypes(item) {
+    return uniq(parseTypes(item).map(canon));
+}
+
+function getKinds(item) {
+    return uniq(parseKinds(item).map(canon));
+}
+
+// строка для показа в карточке, списке и PDF
 function getType(item) {
-    return canon(item["Тип меры поддержки"]);
+    return getTypes(item).join(", ");
 }
 
 function getKind(item) {
-    return canon(item["Вид меры поддержки"]);
+    return getKinds(item).join(", ");
 }
 
 function getSpheres(item) {
@@ -606,13 +625,15 @@ function getHaystack(item) {
 
 
 /*
- * Дата выпуска дайджеста. Если в CSV есть столбец
- * «Дата выпуска дайджеста» — берём его, иначе дату публикации.
+ * Дата выпуска дайджеста зависит от столбца «Дата сбора».
+ * Если его нет — «Дата выпуска дайджеста», иначе дата публикации.
  */
 function getIssueDate(item) {
 
     return dateToComparable(
-        item["Дата выпуска дайджеста"] ?? item["Дата публикации"]
+        item["Дата сбора"] ??
+        item["Дата выпуска дайджеста"] ??
+        item["Дата публикации"]
     );
 }
 
@@ -631,8 +652,8 @@ function matchesFilters(item) {
     const spheres =
         getSpheres(item);
 
-    const kind =
-        getKind(item) || "";
+    const kinds =
+        getKinds(item);
 
     const site =
         getSite(item);
@@ -640,8 +661,8 @@ function matchesFilters(item) {
     const operators =
         getOperators(item);
 
-    const type =
-        getType(item) || "";
+    const types =
+        getTypes(item);
 
     const publicationDate =
         dateToComparable(
@@ -710,7 +731,7 @@ function matchesFilters(item) {
 
     if (
         state.types.size &&
-        !state.types.has(type)
+        !types.some(t => state.types.has(t))
     ) {
         return false;
     }
@@ -722,7 +743,7 @@ function matchesFilters(item) {
 
     if (
         state.kinds.size &&
-        !state.kinds.has(kind)
+        !kinds.some(k => state.kinds.has(k))
     ) {
         return false;
     }
@@ -925,6 +946,34 @@ function dateToComparable(value) {
     const text = String(value).trim();
 
     /*
+     * Дата с временем или без: 07.12.2026, 7.12.2026 10:30, 2026-12-07
+     */
+    const dm = text.match(/(\d{1,2})\.(\d{1,2})\.(\d{4})/);
+
+    if (dm) {
+        return `${dm[3]}-${dm[2].padStart(2, "0")}-${dm[1].padStart(2, "0")}`;
+    }
+
+    // Формат RSS: Tue, 07 Jul 2026 15:28:30 +0300
+    const rss = text.match(/(\d{1,2})\s+([A-Za-z]{3})[a-z]*\s+(\d{4})/);
+
+    if (rss) {
+
+        const en = ["jan","feb","mar","apr","may","jun","jul","aug","sep","oct","nov","dec"]
+            .indexOf(rss[2].toLowerCase());
+
+        if (en >= 0) {
+            return `${rss[3]}-${String(en + 1).padStart(2, "0")}-${rss[1].padStart(2, "0")}`;
+        }
+    }
+
+    const iso = text.match(/^(\d{4})-(\d{2})-(\d{2})/);
+
+    if (iso) {
+        return `${iso[1]}-${iso[2]}-${iso[3]}`;
+    }
+
+    /*
      * Формат DD.MM.YYYY
      */
     const parts = text.split(".");
@@ -999,8 +1048,8 @@ function render() {
      */
     DigestExtras.setData(
         filtered.map(item => ({
-            type: getType(item),
-            kind: getKind(item),
+            type: getTypes(item),
+            kind: getKinds(item),
             site: getSite(item),
             group: getGroups(item),
             sphere: getSpheres(item),
@@ -1108,23 +1157,9 @@ function render() {
             <div class="item-meta">
 
                 ${
-                    getType(item)
-                        ? `
-                            <span class="tag">
-                                ${getType(item)}
-                            </span>
-                        `
-                        : ""
-                }
-
-                ${
-                    getKind(item)
-                        ? `
-                            <span class="tag">
-                                ${getKind(item)}
-                            </span>
-                        `
-                        : ""
+                    [...getTypes(item), ...getKinds(item)]
+                        .map(t => `<span class="tag">${t}</span>`)
+                        .join("")
                 }
 
             </div>
@@ -1193,12 +1228,7 @@ function render() {
     buildChips(
         document.getElementById("typeChips"),
 
-        uniqueSorted(
-            DATA.map(
-                item =>
-                    getType(item)
-            )
-        ),
+        uniqueSorted(DATA.flatMap(getTypes)),
 
         state.types,
 
@@ -1213,12 +1243,7 @@ function render() {
     buildChips(
         document.getElementById("kindChips"),
 
-        uniqueSorted(
-            DATA.map(
-                item =>
-                    getKind(item)
-            )
-        ),
+        uniqueSorted(DATA.flatMap(getKinds)),
 
         state.kinds,
 
@@ -1921,6 +1946,7 @@ if (filtersToggle) {
    ========================================================= */
 
 function downloadResultsPDF() {
+    window.track?.("pdf");
     const button = document.getElementById("downloadResultsBtn");
     const printRoot = document.getElementById("printResults");
 
@@ -2333,24 +2359,33 @@ async function init() {
 
 //==================Выбор версии (CSV из папки data)============================
 
-const DEFAULT_CSV = "default2.csv";
+const DEFAULT_CSV = "measures_test.csv";
 
 // Имя версии без «.csv»
 function versionName(fileName) {
-    return String(fileName).replace(/\.csv$/i, "");
+
+    const name = String(fileName).replace(/\.csv$/i, "");
+
+    return name.toLowerCase() === "default2" ? "Основная" : name;
 }
+
+// Пароль на выбор версии. Лежит прямо в коде: это защита от случайных
+// переключений, а не от посторонних. Поменять можно здесь.
+const VERSION_PASSWORD = "digest2026";
 
 function updateVersionLabel() {
 
     const el = document.getElementById("currentVersionName");
 
     if (el) {
-        el.textContent = versionName(window.currentCsv || DEFAULT_CSV);
+        el.textContent = "Версия: " + versionName(window.currentCsv || DEFAULT_CSV);
     }
 }
 
 // Скачать таблицу текущей версии: data/<имя>.xlsx
 async function downloadCurrentXlsx() {
+
+    window.track?.("xlsx");
 
     const xlsxName =
         (window.currentCsv || DEFAULT_CSV).replace(/\.csv$/i, ".xlsx");
@@ -2474,8 +2509,60 @@ async function switchVersion(fileName) {
 
     const close = () => overlay.classList.remove("open");
 
+    let unlocked = false;
+
+    try { unlocked = sessionStorage.getItem("digestVersionOk") === "1"; }
+    catch (e) { /* без хранилища спросим пароль заново */ }
+
+    function askPassword() {
+
+        listEl.innerHTML = `
+            <form class="version-pass" autocomplete="off">
+                <input type="password" id="versionPass"
+                       placeholder="Пароль" aria-label="Пароль" required>
+                <div class="err" id="versionErr" role="alert"></div>
+                <button type="submit">Войти</button>
+            </form>`;
+
+        const form = listEl.querySelector("form");
+        const input = form.querySelector("input");
+
+        setTimeout(() => input.focus(), 50);
+
+        form.addEventListener("submit", e => {
+
+            e.preventDefault();
+
+            if (input.value === VERSION_PASSWORD) {
+
+                unlocked = true;
+
+                try { sessionStorage.setItem("digestVersionOk", "1"); }
+                catch (err) { /* не страшно */ }
+
+                showList();
+            }
+            else {
+                form.querySelector(".err").textContent = "Неверный пароль";
+                input.select();
+            }
+        });
+    }
+
     async function open() {
+
         overlay.classList.add("open");
+
+        if (!unlocked) {
+            askPassword();
+            return;
+        }
+
+        showList();
+    }
+
+    async function showList() {
+
         listEl.innerHTML = '<div class="version-empty">Загрузка списка…</div>';
 
         const files = await listCSVFiles();

@@ -9,8 +9,8 @@
 
   /* key должен совпадать с названием поля в записи */
   var DIMENSIONS = [
-    { key: "type",     label: "Тип поддержки" },
-    { key: "kind",     label: "Вид поддержки" },
+    { key: "type",     label: "Тип поддержки", multi: true },
+    { key: "kind",     label: "Вид поддержки", multi: true },
     { key: "site",     label: "Сайт" },
     { key: "group",    label: "Группа отраслей", multi: true },
     { key: "sphere",   label: "Отрасль", multi: true },

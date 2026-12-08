@@ -23,7 +23,7 @@
   html, body { height: auto; min-height: 100%; }
   body { overflow-x: hidden; }
 
-  /* Шапка: бренд + «Выбрать версию», ниже — поиск */
+  /* Шапка: бренд + «Отладка», ниже — поиск */
   .topbar{
     position: relative;
     height: auto;
@@ -166,7 +166,7 @@
   /* Диаграмма */
   .chart-pane{ order: 0; overflow: visible; padding: 16px 10px 28px; }
 
-  /* Окно «Выбрать версию» */
+  /* Окно «Отладка» */
   .version-overlay{ padding: 16px; }
   .version-modal{
     width: 100%;
@@ -202,7 +202,7 @@
     </div>
   </div>
 
-  <button class="version-btn" id="versionBtn" type="button">Выбрать версию</button>
+  <button class="version-btn" id="versionBtn" type="button">Отладка</button>
 
   <div class="searchwrap">
     <svg class="icon" width="16" height="16" viewBox="0 0 16 16" fill="none" aria-hidden="true">
@@ -304,9 +304,9 @@
     <div class="list-pane-head m-head" id="listHead">
       <h2>Публикации</h2>
       <div class="count" id="listCount"></div>
+      <span class="head-version" id="currentVersionName"></span>
       <button class="m-collapse" type="button" aria-label="Свернуть или развернуть список"></button>
       <button class="btn btn-ghost btn-small" id="downloadResultsBtn" type="button">Скачать результат поиска в PDF</button>
-      <div class="version-line">Версия: <b id="currentVersionName">—</b></div>
       <button class="btn btn-ghost btn-small btn-xlsx" id="downloadXlsxBtn" type="button">Скачать таблицу XLSX</button>
     </div>
     <div id="listItems"></div>
@@ -344,7 +344,7 @@
 <div class="version-overlay" id="versionOverlay">
   <div class="version-modal" role="dialog" aria-modal="true" aria-labelledby="versionTitle">
     <button class="version-back" id="versionBack" type="button">← Назад</button>
-    <h2 id="versionTitle">Выбрать версию</h2>
+    <h2 id="versionTitle">Отладка</h2>
     <p class="version-hint">Выпуски дайджеста</p>
     <div class="version-list" id="versionList"></div>
   </div>
@@ -352,6 +352,7 @@
 
 <div id="printResults" class="print-only"></div>
 
+<script src="js/metrika.js"></script>
 <script src="js/extras.js"></script>
 <script src="js/app3.js"></script>
 

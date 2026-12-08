@@ -37,4 +37,4 @@ jobs:
           GITVERSE_TOKEN: ${{ secrets.GITVERSE_TOKEN }}
           GIT_TERMINAL_PROMPT: '0'
         run: |
-          git push "https://${GITVERSE_USERNAME}:${GITVERSE_TOKEN}@gitverse.ru/merpodCSR/Navmerpod.git" HEAD:refs/heads/main
+          git push --force "https://${GITVERSE_USERNAME}:${GITVERSE_TOKEN}@gitverse.ru/merpodCSR/Navmerpod.git" HEAD:refs/heads/main

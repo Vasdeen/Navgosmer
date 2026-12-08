@@ -2,7 +2,7 @@
    Вставьте номер счётчика в YM_ID (число из кабинета Метрики, раздел «Код счётчика»).
    Пока там null, ничего не загружается и не отправляется. */
 (function () {
-  var YM_ID = null;
+  var YM_ID = 114948450;
 
   window.track = function () {};   // цели: track("pdf") и т.п.
   if (!YM_ID) return;
@@ -18,7 +18,7 @@
     clickmap: true,
     trackLinks: true,
     accurateTrackBounce: true,
-    webvisor: false          // true — запись сессий; включать осознанно
+    webvisor: true         // true — запись сессий; включать осознанно
   });
 
   window.track = function (goal) { ym(YM_ID, "reachGoal", goal); };

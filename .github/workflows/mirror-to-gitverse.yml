@@ -1,0 +1,40 @@
+
+name: Mirror to GitVerse
+
+on:
+  push:
+    branches:
+      - main
+  workflow_dispatch:
+  workflow_run:
+    workflows: ["Update data/index.json"]
+    types: [completed]
+    branches: [main]
+
+permissions:
+  contents: read
+
+concurrency:
+  group: mirror-to-gitverse
+  cancel-in-progress: false
+
+jobs:
+  mirror:
+    if: github.event_name != 'workflow_run' || github.event.workflow_run.conclusion == 'success'
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+        with:
+          ref: main
+          fetch-depth: 0
+          persist-credentials: false
+
+      - name: Push to GitVerse
+        env:
+          GITVERSE_USERNAME: ${{ secrets.GITVERSE_USERNAME }}
+          GITVERSE_TOKEN: ${{ secrets.GITVERSE_TOKEN }}
+          GIT_TERMINAL_PROMPT: '0'
+        run: |
+          git push --force "https://${GITVERSE_USERNAME}:${GITVERSE_TOKEN}@gitverse.ru/merpodCSR/Navmerpod.git" HEAD:refs/heads/main

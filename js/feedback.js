@@ -10,16 +10,7 @@
   var overlay = document.createElement("div");
   overlay.className = "version-overlay";
   overlay.innerHTML =
-    '<div class="version-modal" role="dialog" aria-modal="true" aria-labelledby="fbTitle">' +
-    '<button class="version-back" type="button" id="fbBack">← Назад</button>' +
-    '<h2 id="fbTitle">Обратная связь</h2>' +
-    '<form class="feedback-form" autocomplete="off" novalidate>' +
-    '<label>Ваше имя<input type="text" id="fbName" maxlength="100" required></label>' +
-    '<label>Отзыв<textarea id="fbText" rows="6" maxlength="3000" required></textarea></label>' +
-    '<input type="text" id="fbWebsite" tabindex="-1" autocomplete="off" class="fb-trap" aria-hidden="true">' +
-    '<div class="fb-msg" id="fbMsg" role="alert"></div>' +
-    '<button type="submit" class="fb-send">Отправить</button>' +
-    '</form></div>';
+    '<script src="https://forms.yandex.ru/_static/embed.js"></script><iframe src="https://forms.yandex.ru/u/6b17cea1902902180a76028f?iframe=1" frameborder="0" name="ya-form-6b17cea1902902180a76028f" width="650"></iframe>';
   document.body.appendChild(overlay);
 
   var form = overlay.querySelector("form");

@@ -246,40 +246,42 @@
       </div>
     </div>
 
-    <div class="filter-group">
-      <div class="label">Тип поддержки</div>
-      <div class="chip-list" id="typeChips"></div>
-    </div>
+    <details class="filter-group multi-filter">
+      <summary class="multi-filter-trigger"><span>Тип поддержки</span><span class="multi-filter-count" aria-live="polite"></span></summary>
+      <div class="multi-filter-options" id="typeChips"></div>
+    </details>
 
-    <div class="filter-group">
-      <div class="label">Вид поддержки</div>
-      <div class="chip-list" id="kindChips"></div>
-    </div>
+    <details class="filter-group multi-filter">
+      <summary class="multi-filter-trigger"><span>Вид поддержки</span><span class="multi-filter-count" aria-live="polite"></span></summary>
+      <div class="multi-filter-options" id="kindChips"></div>
+    </details>
 
-    <div class="filter-group">
-      <div class="label">Группа отраслей</div>
-      <div class="chip-list" id="groupChips"></div>
-    </div>
+    <details class="filter-group multi-filter">
+      <summary class="multi-filter-trigger"><span>Группа отраслей</span><span class="multi-filter-count" aria-live="polite"></span></summary>
+      <div class="multi-filter-options" id="groupChips"></div>
+    </details>
 
     <!-- Фильтр по сайтам временно скрыт. Вернуть: убрать hidden -->
+    <details class="filter-group multi-filter" hidden>
+      <summary class="multi-filter-trigger"><span>Сайт</span><span class="multi-filter-count" aria-live="polite"></span></summary>
+      <div class="multi-filter-options" id="siteChips"></div>
+    </details>
+
+    <details class="filter-group multi-filter">
+      <summary class="multi-filter-trigger"><span>Оператор меры</span><span class="multi-filter-count" aria-live="polite"></span></summary>
+      <div class="multi-filter-options" id="operatorChips"></div>
+    </details>
+
+    <!-- Фильтр временно скрыт. Вернуть: убрать hidden -->
     <div class="filter-group" hidden>
-      <div class="label">Сайт</div>
-      <div class="chip-list" id="siteChips"></div>
-    </div>
-
-    <div class="filter-group">
-      <div class="label">Оператор меры</div>
-      <div class="chip-list" id="operatorChips"></div>
-    </div>
-
-    <div class="filter-group">
       <div class="label">Дата публикации</div>
       <div class="date-range">
         <input type="date" id="pubFrom"><span>—</span><input type="date" id="pubTo">
       </div>
     </div>
 
-    <div class="filter-group">
+    <!-- Фильтр временно скрыт. Вернуть: убрать hidden -->
+    <div class="filter-group" hidden>
       <div class="label">Период действия меры</div>
       <div class="date-range">
         <input type="date" id="startFrom"><span>—</span><input type="date" id="startTo">
@@ -297,9 +299,9 @@
       <input type="text" id="npaFilter" placeholder="например, № 295">
     </div>
 
-    <details class="filter-group" id="sphereDetails">
-      <summary class="label">Сфера реализации <span id="sphereCount"></span></summary>
-      <div class="chip-list" id="sphereChips"></div>
+    <details class="filter-group multi-filter" id="sphereDetails">
+      <summary class="multi-filter-trigger"><span>Сфера реализации</span><span class="multi-filter-count" aria-live="polite"></span></summary>
+      <div class="multi-filter-options" id="sphereChips"></div>
     </details>
   </aside>
 

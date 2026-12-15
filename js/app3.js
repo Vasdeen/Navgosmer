@@ -282,53 +282,60 @@ function fmtDate(value) {
     return value;
 }
 
-function buildChips(
-    container,
-    values,
-    activeSet,
-    onToggle
-) {
- 
-    if (!container) {
-        return;
+// Сохраняем DOM списка, чтобы при повторном render() не терялись
+// фокус чекбокса, раскрытое состояние и позиция прокрутки.
+const multiFilterCache = new WeakMap();
+
+function buildMultiSelect(container, values, activeSet, onToggle) {
+    if (!container) return;
+
+    let cached = multiFilterCache.get(container);
+    if (!cached || cached.values.length !== values.length ||
+        cached.values.some((value, index) => value !== values[index]) ||
+        cached.activeSet !== activeSet) {
+
+        const fragment = document.createDocumentFragment();
+        const inputs = values.map(value => {
+            const option = document.createElement("label");
+            option.className = "multi-filter-option";
+
+            const input = document.createElement("input");
+            input.type = "checkbox";
+            input.value = value;
+            input.addEventListener("change", () => {
+                if (input.checked) activeSet.add(value);
+                else activeSet.delete(value);
+                onToggle();
+            });
+
+            const text = document.createElement("span");
+            text.textContent = value;
+            option.append(input, text);
+            fragment.appendChild(option);
+            return input;
+        });
+
+        if (!values.length) {
+            const empty = document.createElement("div");
+            empty.className = "multi-filter-empty";
+            empty.textContent = "Нет вариантов";
+            fragment.appendChild(empty);
+        }
+
+        container.replaceChildren(fragment);
+        cached = { values: [...values], inputs, activeSet };
+        multiFilterCache.set(container, cached);
     }
 
-    container.innerHTML = "";
-
-    values.forEach(value => {
-
-        const chip =
-            document.createElement("button");
-
-        chip.className = "chip";
-
-        chip.textContent = value;
-
-        chip.setAttribute(
-            "aria-pressed",
-            activeSet.has(value)
-                ? "true"
-                : "false"
-        );
-
-        chip.addEventListener(
-            "click",
-            () => {
-
-                if (activeSet.has(value)) {
-                    activeSet.delete(value);
-                }
-
-                else {
-                    activeSet.add(value);
-                }
-
-                onToggle();
-            }
-        );
-
-        container.appendChild(chip);
+    cached.inputs.forEach(input => {
+        input.checked = activeSet.has(input.value);
     });
+
+    const count = container.closest(".multi-filter")
+        ?.querySelector(".multi-filter-count");
+    if (count) {
+        count.textContent = activeSet.size ? 'Выбрано: ' + activeSet.size : "";
+    }
 }
 
 /* =========================================================
@@ -1197,7 +1204,7 @@ function render() {
      * Фильтр отраслей
      */
 
-    buildChips(
+    buildMultiSelect(
         document.getElementById("sphereChips"),
 
         uniqueSorted(
@@ -1209,23 +1216,11 @@ function render() {
         render
     );
 
-    // Число выбранных отраслей в заголовке раскрывающегося списка
-    const sphereCount =
-        document.getElementById("sphereCount");
-
-    if (sphereCount) {
-        sphereCount.textContent =
-            state.spheres.size
-                ? `(${state.spheres.size})`
-                : "";
-    }
-
-
     /*
      * Фильтр типов
      */
 
-    buildChips(
+    buildMultiSelect(
         document.getElementById("typeChips"),
 
         uniqueSorted(DATA.flatMap(getTypes)),
@@ -1240,7 +1235,7 @@ function render() {
      * Фильтр видов меры
      */
 
-    buildChips(
+    buildMultiSelect(
         document.getElementById("kindChips"),
 
         uniqueSorted(DATA.flatMap(getKinds)),
@@ -1258,7 +1253,7 @@ function render() {
     const groupValues =
         uniqueSorted(DATA.flatMap(getGroups));
 
-    buildChips(
+    buildMultiSelect(
         document.getElementById("groupChips"),
         groupValues,
         state.groups,
@@ -1277,7 +1272,7 @@ function render() {
      * Фильтр сайтов
      */
 
-    buildChips(
+    buildMultiSelect(
         document.getElementById("siteChips"),
 
         uniqueSorted(
@@ -1294,7 +1289,7 @@ function render() {
      * Фильтр операторов
      */
 
-    buildChips(
+    buildMultiSelect(
         document.getElementById("operatorChips"),
 
         uniqueSorted(

@@ -1192,11 +1192,34 @@ function render() {
             "click",
             () => {
 
+                // Сохраняем позицию левого списка при перерисовке.
+                const listScroll = listEl.scrollTop;
+                const listPane = listEl.closest(".list-pane");
+                const paneScroll = listPane?.scrollTop || 0;
                 state.selected = item;
-
                 renderDetail(item);
-
                 render();
+                listEl.scrollTop = listScroll;
+                if (listPane) listPane.scrollTop = paneScroll;
+
+                // При большом масштабе карточка может располагаться ниже списка.
+                // Показываем начало выбранной записи, не обрезая таблицу.
+                if (!document.getElementById("detailWrap")) {
+                    requestAnimationFrame(() => {
+                        const detail = document.getElementById("detailPane");
+                        const toolbar = document.querySelector(".topbar-controls");
+                        if (!detail || detail.hidden) return;
+                        const bounds = detail.getBoundingClientRect();
+                        const offset = (toolbar?.getBoundingClientRect().height || 0) + 8;
+                        if (bounds.top < offset || bounds.top >= window.innerHeight ||
+                            (bounds.bottom > window.innerHeight && bounds.top > offset + 8)) {
+                            window.scrollTo({
+                                top: Math.max(0, window.scrollY + bounds.top - offset),
+                                behavior: "auto"
+                            });
+                        }
+                    });
+                }
             }
         );
 
@@ -1562,7 +1585,7 @@ function renderDetail(item) {
         <div class="detail-actions">
 
             <a
-                class="btn btn-primary"
+                class="btn btn-primary source-btn"
                 href="${link}"
                 target="_blank"
                 rel="noopener"
@@ -1882,6 +1905,29 @@ document.addEventListener(
 
 
 /* =========================================================
+   Видеоинструкция
+   Укажите ссылку на готовое видео в VIDEO_INSTRUCTION_URL.
+   ========================================================= */
+
+const VIDEO_INSTRUCTION_URL = "";
+
+(function setupVideoInstruction() {
+    const button = document.getElementById("videoInstructionBtn");
+    const dialog = document.getElementById("videoInstructionDialog");
+    if (!button || !dialog) return;
+
+    if (VIDEO_INSTRUCTION_URL) button.removeAttribute("aria-haspopup");
+    button.addEventListener("click", () => {
+        if (VIDEO_INSTRUCTION_URL) {
+            window.open(VIDEO_INSTRUCTION_URL, "_blank", "noopener,noreferrer");
+        } else {
+            dialog.showModal();
+        }
+    });
+})();
+
+
+/* =========================================================
    Быстрые фильтры и полная выдвижная панель
    ========================================================= */
 
@@ -1896,6 +1942,12 @@ document.addEventListener(
     if (!bar || !toggle || !pane || !backdrop || !close) return;
 
     const menus = [...bar.querySelectorAll(".quick-filter")];
+    const quickReset = document.getElementById("quickResetFilters");
+    if (quickReset) {
+        quickReset.addEventListener("click", () => {
+            document.getElementById("resetFilters")?.click();
+        });
+    }
 
     function closeQuick(except) {
         menus.forEach(menu => {
@@ -1939,19 +1991,28 @@ document.addEventListener(
         }
     });
 
-    // Высота шапки меняется, когда быстрые кнопки переносятся
-    // на новую строку; панель всегда начинается сразу под ней.
+    // Баннер прокручивается вместе со страницей, а поиск остаётся
+    // доступен сверху. Фильтры начинаются сразу под видимой частью шапки.
     if (topbar) {
+        const banner = topbar.querySelector(".site-banner");
+        const root = document.documentElement;
+        const syncFiltersTop = () => {
+            const bottom = topbar.getBoundingClientRect().bottom;
+            root.style.setProperty("--filters-top", Math.max(0, Math.min(window.innerHeight, bottom)) + "px");
+        };
         const syncHeaderHeight = () => {
-            document.documentElement.style.setProperty(
-                "--topbar-h", topbar.getBoundingClientRect().height + "px"
-            );
+            root.style.setProperty("--topbar-h", topbar.getBoundingClientRect().height + "px");
+            root.style.setProperty("--banner-h", (banner ? banner.getBoundingClientRect().height : 0) + "px");
+            syncFiltersTop();
         };
         syncHeaderHeight();
         if (typeof ResizeObserver !== "undefined") {
-            new ResizeObserver(syncHeaderHeight).observe(topbar);
+            const observer = new ResizeObserver(syncHeaderHeight);
+            observer.observe(topbar);
+            if (banner) observer.observe(banner);
         }
         window.addEventListener("resize", syncHeaderHeight);
+        window.addEventListener("scroll", syncFiltersTop, { passive: true });
     }
 })();
 
@@ -2315,12 +2376,12 @@ function downloadResultsPDF() {
    Кнопка печати / сохранения в PDF
    ========================================================= */
 
-const downloadResultsBtn =
-    document.getElementById("downloadResultsBtn");
-
-if (downloadResultsBtn) {
-    downloadResultsBtn.onclick = downloadResultsPDF;
-}
+// Кнопка PDF в заголовке списка публикаций.
+document.addEventListener("click", event => {
+    if (event.target instanceof Element && event.target.closest("#downloadResultsBtn")) {
+        downloadResultsPDF();
+    }
+});
 
 //=========================================================================
     //==================Главная функция, запуск страницы============================

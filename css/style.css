@@ -2216,6 +2216,7 @@ summary:focus-visible {
 @media (min-width: 821px) {
   .center-col > .detail-pane { flex: 1 0 auto; max-height: none; }
 }
+<<<<<<< HEAD
 /* Рабочая область закрепляется после прокрутки баннера; запас прокрутки
    позволяет некоторое время видеть обе колонки целиком перед футером. */
 @media screen and (min-width: 821px) and (min-height: 420px) {
@@ -2421,3 +2422,5 @@ summary:focus-visible {
   .tour-progress-track { margin: 6px 0 11px; }
 }
 @media print { .instruction-tour { display: none !important; } }
+=======
+>>>>>>> 7c740f25fcd1e312bca879fc1841deabba39d0d7

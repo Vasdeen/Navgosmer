@@ -25,7 +25,7 @@
   body { overflow-x: hidden; }
 
   /* Баннер и панель поиска на мобильных устройствах */
-  .topbar{ position: relative; height: auto; }
+  .topbar{ position: static; top: auto; height: auto; }
   .footer-actions .version-btn{
     flex: 0 0 auto;
     height: 32px;
@@ -175,26 +175,16 @@
           <span class="title">Дайджест мер поддержки</span>
         </div>
       </div>
-<<<<<<< HEAD
       <button class="banner-video-btn" id="instructionBtn" type="button" aria-haspopup="dialog">
         <span class="video-play-icon" aria-hidden="true"></span>
         НАЧАТЬ ИНСТРУКЦИЮ
-=======
-      <button class="banner-video-btn" id="videoInstructionBtn" type="button" aria-haspopup="dialog">
-        <span class="video-play-icon" aria-hidden="true"></span>
-        СМОТРЕТЬ ВИДЕОИНСТРУКЦИЮ
->>>>>>> 7c740f25fcd1e312bca879fc1841deabba39d0d7
       </button>
     </div>
 
     <!-- Информационное поле: замените текст внутри .banner-info своим текстом. -->
     <div class="banner-info" id="bannerInfo">
       <p>Навигатор мер поддержки - это интерактивная база регулярно обновляемых мер поддержки (федеральных) с возможностью гибкого фильтрации и аналитики для внутреннего использования, формирующая на выходе индивидуальный документ PDF.</p>
-<<<<<<< HEAD
-      <p class="banner-info-callout"><strong>Нажмите на кнопку «Начать инструкцию» слева, чтобы начать работу.</strong></p>
-=======
-      <p class="banner-info-callout"><strong>Нажмите на просмотр видеоинструкции слева, чтобы начать работу.</strong></p>
->>>>>>> 7c740f25fcd1e312bca879fc1841deabba39d0d7
+      <p class="banner-info-callout"><strong>Нажмите на кнопку «Начать инструкцию» выше, чтобы начать работу.</strong></p>
     </div>
   </section>
 
@@ -320,11 +310,7 @@
     </div>
 
     <details class="filter-group multi-filter" id="sphereDetails">
-<<<<<<< HEAD
       <summary class="multi-filter-trigger"><span>Подотрасли</span><span class="multi-filter-count" aria-live="polite"></span></summary>
-=======
-      <summary class="multi-filter-trigger"><span>Сфера реализации</span><span class="multi-filter-count" aria-live="polite"></span></summary>
->>>>>>> 7c740f25fcd1e312bca879fc1841deabba39d0d7
       <div class="multi-filter-options" id="sphereChips"></div>
     </details>
   </aside>

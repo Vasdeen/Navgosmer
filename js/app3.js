@@ -282,53 +282,65 @@ function fmtDate(value) {
     return value;
 }
 
-function buildChips(
-    container,
-    values,
-    activeSet,
-    onToggle
-) {
- 
-    if (!container) {
-        return;
+// Сохраняем DOM списка, чтобы при повторном render() не терялись
+// фокус чекбокса, раскрытое состояние и позиция прокрутки.
+const multiFilterCache = new WeakMap();
+
+function buildMultiSelect(container, values, activeSet, onToggle) {
+    if (!container) return;
+
+    let cached = multiFilterCache.get(container);
+    if (!cached || cached.values.length !== values.length ||
+        cached.values.some((value, index) => value !== values[index]) ||
+        cached.activeSet !== activeSet) {
+
+        const fragment = document.createDocumentFragment();
+        const inputs = values.map(value => {
+            const option = document.createElement("label");
+            option.className = "multi-filter-option";
+
+            const input = document.createElement("input");
+            input.type = "checkbox";
+            input.value = value;
+            input.addEventListener("change", () => {
+                if (input.checked) activeSet.add(value);
+                else activeSet.delete(value);
+                onToggle();
+            });
+
+            const text = document.createElement("span");
+            text.textContent = value;
+            option.append(input, text);
+            fragment.appendChild(option);
+            return input;
+        });
+
+        if (!values.length) {
+            const empty = document.createElement("div");
+            empty.className = "multi-filter-empty";
+            empty.textContent = "Нет вариантов";
+            fragment.appendChild(empty);
+        }
+
+        container.replaceChildren(fragment);
+        cached = { values: [...values], inputs, activeSet };
+        multiFilterCache.set(container, cached);
     }
 
-    container.innerHTML = "";
-
-    values.forEach(value => {
-
-        const chip =
-            document.createElement("button");
-
-        chip.className = "chip";
-
-        chip.textContent = value;
-
-        chip.setAttribute(
-            "aria-pressed",
-            activeSet.has(value)
-                ? "true"
-                : "false"
-        );
-
-        chip.addEventListener(
-            "click",
-            () => {
-
-                if (activeSet.has(value)) {
-                    activeSet.delete(value);
-                }
-
-                else {
-                    activeSet.add(value);
-                }
-
-                onToggle();
-            }
-        );
-
-        container.appendChild(chip);
+    cached.inputs.forEach(input => {
+        input.checked = activeSet.has(input.value);
     });
+
+    const filter = container.closest(".multi-filter");
+    const count = filter?.querySelector(".multi-filter-count");
+    if (count) {
+        const compact = filter.classList.contains("quick-filter");
+        const next = activeSet.size
+            ? (compact ? String(activeSet.size) : "Выбрано: " + activeSet.size)
+            : "";
+        if (count.textContent !== next) count.textContent = next;
+        if (compact) count.title = activeSet.size ? "Выбрано: " + activeSet.size : "";
+    }
 }
 
 /* =========================================================
@@ -1180,11 +1192,47 @@ function render() {
             "click",
             () => {
 
+                // Сохраняем позицию левого списка при перерисовке.
+                const listScroll = listEl.scrollTop;
+                const listPane = listEl.closest(".list-pane");
+                const paneScroll = listPane?.scrollTop || 0;
                 state.selected = item;
-
                 renderDetail(item);
-
                 render();
+                listEl.scrollTop = listScroll;
+                if (listPane) listPane.scrollTop = paneScroll;
+
+                // При большом масштабе карточка может располагаться ниже списка.
+                // Показываем начало выбранной записи, не обрезая таблицу.
+                if (!document.getElementById("detailWrap")) {
+                    requestAnimationFrame(() => {
+                        const detail = document.getElementById("detailPane");
+                        const toolbar = document.querySelector(".topbar-controls");
+                        if (!detail || detail.hidden) return;
+                        const bounds = detail.getBoundingClientRect();
+                        const stage = document.querySelector(".workspace-stage");
+                        if (stage && window.matchMedia("(min-width: 821px) and (min-height: 420px)").matches) {
+                            // При закреплённой рабочей области не сдвигаем страницу,
+                            // если обе колонки уже полностью видны. Если баннер
+                            // или футер занимают часть окна, возвращаемся к началу закрепления.
+                            if (bounds.top >= 0 && bounds.bottom <= window.innerHeight + 1 &&
+                                (toolbar?.getBoundingClientRect().top ?? 0) >= -1) return;
+                            const banner = stage.querySelector(".site-banner");
+                            const top = window.scrollY + stage.getBoundingClientRect().top +
+                                (banner?.getBoundingClientRect().height || 0);
+                            window.scrollTo({ top: Math.max(0, top), behavior: "instant" });
+                            return;
+                        }
+                        const offset = (toolbar?.getBoundingClientRect().height || 0) + 8;
+                        if (bounds.top < offset || bounds.top >= window.innerHeight ||
+                            (bounds.bottom > window.innerHeight && bounds.top > offset + 8)) {
+                            window.scrollTo({
+                                top: Math.max(0, window.scrollY + bounds.top - offset),
+                                behavior: "auto"
+                            });
+                        }
+                    });
+                }
             }
         );
 
@@ -1197,7 +1245,7 @@ function render() {
      * Фильтр отраслей
      */
 
-    buildChips(
+    buildMultiSelect(
         document.getElementById("sphereChips"),
 
         uniqueSorted(
@@ -1209,75 +1257,33 @@ function render() {
         render
     );
 
-    // Число выбранных отраслей в заголовке раскрывающегося списка
-    const sphereCount =
-        document.getElementById("sphereCount");
+    /*
+     * Быстрые фильтры и те же списки в полной панели используют
+     * одно состояние. Изменение любого чекбокса синхронизирует оба.
+     */
+    const sharedFilters = [
+        ["typeChips", "quickTypeChips", uniqueSorted(DATA.flatMap(getTypes)), state.types],
+        ["kindChips", "quickKindChips", uniqueSorted(DATA.flatMap(getKinds)), state.kinds],
+        ["groupChips", "quickGroupChips", uniqueSorted(DATA.flatMap(getGroups)), state.groups]
+    ];
 
-    if (sphereCount) {
-        sphereCount.textContent =
-            state.spheres.size
-                ? `(${state.spheres.size})`
-                : "";
+    for (const [panelId, quickId, values, activeSet] of sharedFilters) {
+        buildMultiSelect(document.getElementById(panelId), values, activeSet, render);
+        buildMultiSelect(document.getElementById(quickId), values, activeSet, render);
+
+        if (panelId === "groupChips") {
+            for (const id of [panelId, quickId]) {
+                const group = document.getElementById(id)?.closest(".multi-filter");
+                if (group) group.hidden = !values.length;
+            }
+        }
     }
-
-
-    /*
-     * Фильтр типов
-     */
-
-    buildChips(
-        document.getElementById("typeChips"),
-
-        uniqueSorted(DATA.flatMap(getTypes)),
-
-        state.types,
-
-        render
-    );
-
-
-    /*
-     * Фильтр видов меры
-     */
-
-    buildChips(
-        document.getElementById("kindChips"),
-
-        uniqueSorted(DATA.flatMap(getKinds)),
-
-        state.kinds,
-
-        render
-    );
-
-
-    /*
-     * Фильтр групп отраслей (скрыт, если в CSV нет такого столбца)
-     */
-
-    const groupValues =
-        uniqueSorted(DATA.flatMap(getGroups));
-
-    buildChips(
-        document.getElementById("groupChips"),
-        groupValues,
-        state.groups,
-        render
-    );
-
-    const groupBox =
-        document.getElementById("groupChips")?.closest(".filter-group");
-
-    if (groupBox) {
-        groupBox.hidden = !groupValues.length;
-    }
-
 
     /*
      * Фильтр сайтов
      */
 
-    buildChips(
+    buildMultiSelect(
         document.getElementById("siteChips"),
 
         uniqueSorted(
@@ -1294,7 +1300,7 @@ function render() {
      * Фильтр операторов
      */
 
-    buildChips(
+    buildMultiSelect(
         document.getElementById("operatorChips"),
 
         uniqueSorted(
@@ -1392,6 +1398,7 @@ function renderDetail(item) {
 
 
     pane.innerHTML = `
+        <div class="detail-fit">
 
         <div class="detail-stamp-row">
 
@@ -1592,7 +1599,7 @@ function renderDetail(item) {
         <div class="detail-actions">
 
             <a
-                class="btn btn-primary"
+                class="btn btn-primary source-btn"
                 href="${link}"
                 target="_blank"
                 rel="noopener"
@@ -1602,6 +1609,7 @@ function renderDetail(item) {
 
         </div>
 
+        </div><!-- /.detail-fit -->
     `;
 }
 
@@ -1912,29 +1920,93 @@ document.addEventListener(
 
 
 /* =========================================================
-   Мобильные фильтры
+   Быстрые фильтры и полная выдвижная панель
    ========================================================= */
 
-const filtersToggle =
-    document.getElementById("filtersToggle");
+(function setupFilterPanel() {
+    const bar = document.getElementById("quickFilters");
+    const toggle = document.getElementById("filtersToggle");
+    const pane = document.getElementById("filtersPane");
+    const backdrop = document.getElementById("filtersBackdrop");
+    const close = document.getElementById("filtersClose");
+    const topbar = document.querySelector(".topbar");
 
-if (filtersToggle) {
+    if (!bar || !toggle || !pane || !backdrop || !close) return;
 
-    filtersToggle.addEventListener(
-        "click",
-        () => {
+    const menus = [...bar.querySelectorAll(".quick-filter")];
+    const quickReset = document.getElementById("quickResetFilters");
+    if (quickReset) {
+        quickReset.addEventListener("click", () => {
+            document.getElementById("resetFilters")?.click();
+        });
+    }
 
-            const filtersPane =
-                document.getElementById(
-                    "filtersPane"
-                );
+    function closeQuick(except) {
+        menus.forEach(menu => {
+            if (menu !== except) menu.open = false;
+        });
+    }
 
-            if (filtersPane) {
-                filtersPane.classList.toggle("open");
+    menus.forEach(menu => menu.addEventListener("toggle", () => {
+        if (menu.open) closeQuick(menu);
+    }));
+
+    function setPanel(open, returnFocus = true) {
+        if (open) closeQuick();
+        pane.classList.toggle("open", open);
+        pane.inert = !open;
+        pane.setAttribute("aria-hidden", String(!open));
+        backdrop.hidden = !open;
+        toggle.setAttribute("aria-expanded", String(open));
+        if (open) close.focus();
+        else if (returnFocus) toggle.focus();
+    }
+
+    toggle.addEventListener("click", () => setPanel(!pane.classList.contains("open")));
+    close.addEventListener("click", () => setPanel(false));
+    backdrop.addEventListener("click", () => setPanel(false));
+
+    document.addEventListener("click", event => {
+        if (!bar.contains(event.target)) closeQuick();
+    });
+
+    document.addEventListener("keydown", event => {
+        if (event.key !== "Escape") return;
+        if (pane.classList.contains("open")) {
+            setPanel(false);
+        } else {
+            const openMenu = menus.find(menu => menu.open);
+            if (openMenu) {
+                closeQuick();
+                openMenu.querySelector("summary")?.focus();
             }
         }
-    );
-}
+    });
+
+    // Баннер прокручивается вместе со страницей, а поиск остаётся
+    // доступен сверху. Фильтры начинаются сразу под видимой частью шапки.
+    if (topbar) {
+        const banner = topbar.querySelector(".site-banner");
+        const root = document.documentElement;
+        const syncFiltersTop = () => {
+            const bottom = topbar.getBoundingClientRect().bottom;
+            root.style.setProperty("--filters-top", Math.max(0, Math.min(window.innerHeight, bottom)) + "px");
+        };
+        const syncHeaderHeight = () => {
+            root.style.setProperty("--topbar-h", topbar.getBoundingClientRect().height + "px");
+            root.style.setProperty("--banner-h", (banner ? banner.getBoundingClientRect().height : 0) + "px");
+            syncFiltersTop();
+        };
+        syncHeaderHeight();
+        if (typeof ResizeObserver !== "undefined") {
+            const observer = new ResizeObserver(syncHeaderHeight);
+            observer.observe(topbar);
+            if (banner) observer.observe(banner);
+        }
+        window.addEventListener("resize", syncHeaderHeight);
+        window.addEventListener("scroll", syncFiltersTop, { passive: true });
+    }
+})();
 
 
 //==========================================================================
@@ -2296,12 +2368,12 @@ function downloadResultsPDF() {
    Кнопка печати / сохранения в PDF
    ========================================================= */
 
-const downloadResultsBtn =
-    document.getElementById("downloadResultsBtn");
-
-if (downloadResultsBtn) {
-    downloadResultsBtn.onclick = downloadResultsPDF;
-}
+// Кнопка PDF в заголовке списка публикаций.
+document.addEventListener("click", event => {
+    if (event.target instanceof Element && event.target.closest("#downloadResultsBtn")) {
+        downloadResultsPDF();
+    }
+});
 
 //=========================================================================
     //==================Главная функция, запуск страницы============================

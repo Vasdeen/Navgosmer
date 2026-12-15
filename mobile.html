@@ -24,36 +24,20 @@
   html, body { height: auto; min-height: 100%; }
   body { overflow-x: hidden; }
 
-  /* Шапка: бренд + «Отладка», ниже — поиск */
-  .topbar{
-    position: relative;
-    height: auto;
-    flex-wrap: wrap;
-    gap: 10px 12px;
-    padding: 12px 14px;
-  }
-  .brand{ flex: 1 1 0; min-width: 0; gap: 10px; white-space: normal; }
-  .brand svg{ width: 28px; height: 28px; }
-  .brand-text{ min-width: 0; }
-  .brand-text .kicker{ font-size: 9px; letter-spacing: .06em; }
-  .brand-text .title{ font-size: 15px; line-height: 1.25; white-space: normal; }
-
-  .version-btn{
+  /* Баннер и панель поиска на мобильных устройствах */
+  .topbar{ position: relative; height: auto; }
+  .footer-actions .version-btn{
     flex: 0 0 auto;
-    max-width: 96px;
-    white-space: normal;
-    text-align: center;
-    line-height: 1.15;
-    padding: 7px 10px;
+    height: 32px;
+    padding: 5px 10px;
     font-size: 12.5px;
   }
-  .searchwrap{ flex: 1 1 100%; max-width: none; order: 3; }
   .searchwrap input,
   .date-range input,
   .text-filter input{ font-size: 16px; }   /* iOS не зумит поля при фокусе */
   .topbar-meta{ display: none; }
 
-  /* Порядок блоков: фильтры, публикации, карточка */
+  /* Порядок блоков: публикации, карточка */
   .layout{
     display: flex;
     flex-direction: column;
@@ -85,23 +69,9 @@
     margin-top: -3px;
   }
 
-  /* Фильтры */
-  #filtersPane{
-    position: static;
-    top: auto; right: auto; bottom: auto;
-    width: auto;
-    transform: none;
-    transition: none;
-    box-shadow: none;
-    border-left: none;
-    border-bottom: 1px solid var(--line);
-    overflow: visible;
-    padding: 0 16px 10px;
-  }
-  #filtersPane .filters-head{ margin: 0; padding: 14px 0 10px; }
-  #filtersPane .reset-link{ margin-left: auto; }
-  #filtersPane.collapsed .filters-head{ padding-bottom: 14px; }
-  #filtersPane.collapsed .filter-group{ display: none; }
+  /* Полная панель открывается поверх контента */
+  .filters-pane{ top: 0; }
+  .filters-backdrop{ top: 0; }
   .chip{ padding: 9px 0; }
 
   /* Публикации */
@@ -118,7 +88,7 @@
     padding: 14px 16px;
   }
   #listPane .list-pane-head h2{ margin: 0; }
-  #listPane .list-pane-head .count{ flex: 1; }
+  #listPane .list-pane-head .head-version-stack{ margin-left: auto; }
   #listPane .list-pane-head .btn-small{ flex: 1 1 100%; margin-top: 6px; }
   #listPane.collapsed #listItems,
   #listPane.collapsed #downloadResultsBtn,
@@ -162,7 +132,7 @@
   .detail-meta{ grid-template-columns: 1fr; max-width: none; padding: 8px 16px; }
   .detail-section{ max-width: none; padding: 16px; }
   .detail-head{ flex-wrap: wrap; }
-  .detail-actions .btn{ width: 100%; justify-content: center; }
+  .detail-actions .btn{ justify-content: center; }
 
   /* Диаграмма */
   .chart-pane{ order: 0; overflow: visible; padding: 16px 10px 28px; }
@@ -191,41 +161,73 @@
 </div>
 
 <header class="topbar">
-  <div class="brand">
-    <svg width="28" height="28" viewBox="0 0 32 32" fill="none" aria-hidden="true">
-      <path d="M16 3 L26.5 9.1 V21.9 L16 28 L5.5 21.9 V9.1 Z"
-            stroke="#1d626c" stroke-width="1.5" fill="none"/>
-      <path d="M16 9 L21.8 12.4 V19.2 L16 22.6 L10.2 19.2 V12.4 Z"
-            fill="#1d626c"/>
-    </svg>
-    <div class="brand-text">
-      <span class="kicker">Центр стратегических разработок РБ</span>
-      <span class="title">Дайджест мер поддержки</span>
+  <section class="site-banner" aria-label="О дайджесте">
+    <div class="banner-identity">
+      <div class="brand">
+        <svg width="28" height="28" viewBox="0 0 32 32" fill="none" aria-hidden="true">
+          <path d="M16 3 L26.5 9.1 V21.9 L16 28 L5.5 21.9 V9.1 Z"
+                stroke="currentColor" stroke-width="1.5" fill="none"/>
+          <path d="M16 9 L21.8 12.4 V19.2 L16 22.6 L10.2 19.2 V12.4 Z"
+                fill="currentColor"/>
+        </svg>
+        <div class="brand-text">
+          <span class="kicker">Центр стратегических разработок РБ</span>
+          <span class="title">Дайджест мер поддержки</span>
+        </div>
+      </div>
+      <button class="banner-video-btn" id="instructionBtn" type="button" aria-haspopup="dialog">
+        <span class="video-play-icon" aria-hidden="true"></span>
+        НАЧАТЬ ИНСТРУКЦИЮ
+      </button>
     </div>
+
+    <!-- Информационное поле: замените текст внутри .banner-info своим текстом. -->
+    <div class="banner-info" id="bannerInfo">
+      <p>Навигатор мер поддержки - это интерактивная база регулярно обновляемых мер поддержки (федеральных) с возможностью гибкого фильтрации и аналитики для внутреннего использования, формирующая на выходе индивидуальный документ PDF.</p>
+      <p class="banner-info-callout"><strong>Нажмите на кнопку «Начать инструкцию» слева, чтобы начать работу.</strong></p>
+    </div>
+  </section>
+
+  <div class="topbar-controls">
+    <div class="search-block">
+      <div class="searchwrap">
+        <svg class="icon" width="16" height="16" viewBox="0 0 16 16" fill="none" aria-hidden="true">
+          <circle cx="7" cy="7" r="5.2" stroke="#1d626c" stroke-width="1.3"/>
+          <line x1="11" y1="11" x2="15" y2="15" stroke="#1d626c" stroke-width="1.3" stroke-linecap="round"/>
+        </svg>
+        <input id="searchInput" type="text" placeholder="Поиск по заголовку, НПА, описанию…" autocomplete="off">
+      </div>
+      <div class="quick-filters" id="quickFilters" aria-label="Быстрые фильтры">
+        <details class="multi-filter quick-filter">
+          <summary class="multi-filter-trigger"><span>Тип</span><span class="multi-filter-count" aria-live="polite"></span></summary>
+          <div class="multi-filter-options" id="quickTypeChips"></div>
+        </details>
+        <details class="multi-filter quick-filter">
+          <summary class="multi-filter-trigger"><span>Вид</span><span class="multi-filter-count" aria-live="polite"></span></summary>
+          <div class="multi-filter-options" id="quickKindChips"></div>
+        </details>
+        <details class="multi-filter quick-filter">
+          <summary class="multi-filter-trigger"><span>Группа отраслей</span><span class="multi-filter-count" aria-live="polite"></span></summary>
+          <div class="multi-filter-options" id="quickGroupChips"></div>
+        </details>
+        <div class="quick-filter-actions">
+          <button class="reset-link" id="quickResetFilters" type="button">Сбросить всё</button>
+          <button class="filters-toggle" id="filtersToggle" type="button" aria-controls="filtersPane" aria-expanded="false">Все фильтры</button>
+        </div>
+      </div>
+    </div>
+
   </div>
-
-  <button class="version-btn feedback-btn" id="feedbackBtn" type="button" title="Обратная связь" aria-label="Обратная связь">Отзыв</button>
-  <button class="version-btn" id="versionBtn" type="button">Отладка</button>
-
-  <div class="searchwrap">
-    <svg class="icon" width="16" height="16" viewBox="0 0 16 16" fill="none" aria-hidden="true">
-      <circle cx="7" cy="7" r="5.2" stroke="#1d626c" stroke-width="1.3"/>
-      <line x1="11" y1="11" x2="15" y2="15" stroke="#1d626c" stroke-width="1.3" stroke-linecap="round"/>
-    </svg>
-    <input id="searchInput" type="text" placeholder="Поиск по заголовку, НПА, описанию…" autocomplete="off">
-  </div>
-
-  <div class="topbar-meta" id="topbarMeta">— из — записей</div>
 </header>
 
 <div class="layout">
 
-  <!-- Фильтры, по умолчанию свёрнуты -->
-  <aside class="filters-pane collapsed" id="filtersPane">
-    <div class="filters-head m-head" id="filtersHead">
-      <h2>Фильтры</h2>
+  <div class="filters-backdrop" id="filtersBackdrop" hidden></div>
+  <aside class="filters-pane" id="filtersPane" role="dialog" aria-labelledby="filtersTitle" aria-hidden="true" inert>
+    <div class="filters-head">
+      <h2 id="filtersTitle">Фильтры</h2>
       <button class="reset-link" id="resetFilters" type="button">Сбросить всё</button>
-      <button class="m-collapse" type="button" aria-label="Свернуть или развернуть фильтры"></button>
+      <button class="filters-close" id="filtersClose" type="button" aria-label="Закрыть фильтры">×</button>
     </div>
 
     <fieldset class="filter-group mode-filter">
@@ -246,40 +248,42 @@
       </div>
     </div>
 
-    <div class="filter-group">
-      <div class="label">Тип поддержки</div>
-      <div class="chip-list" id="typeChips"></div>
-    </div>
+    <details class="filter-group multi-filter">
+      <summary class="multi-filter-trigger"><span>Тип поддержки</span><span class="multi-filter-count" aria-live="polite"></span></summary>
+      <div class="multi-filter-options" id="typeChips"></div>
+    </details>
 
-    <div class="filter-group">
-      <div class="label">Вид поддержки</div>
-      <div class="chip-list" id="kindChips"></div>
-    </div>
+    <details class="filter-group multi-filter">
+      <summary class="multi-filter-trigger"><span>Вид поддержки</span><span class="multi-filter-count" aria-live="polite"></span></summary>
+      <div class="multi-filter-options" id="kindChips"></div>
+    </details>
 
-    <div class="filter-group">
-      <div class="label">Группа отраслей</div>
-      <div class="chip-list" id="groupChips"></div>
-    </div>
+    <details class="filter-group multi-filter">
+      <summary class="multi-filter-trigger"><span>Группа отраслей</span><span class="multi-filter-count" aria-live="polite"></span></summary>
+      <div class="multi-filter-options" id="groupChips"></div>
+    </details>
 
     <!-- Фильтр по сайтам временно скрыт. Вернуть: убрать hidden -->
+    <details class="filter-group multi-filter" hidden>
+      <summary class="multi-filter-trigger"><span>Сайт</span><span class="multi-filter-count" aria-live="polite"></span></summary>
+      <div class="multi-filter-options" id="siteChips"></div>
+    </details>
+
+    <details class="filter-group multi-filter">
+      <summary class="multi-filter-trigger"><span>Оператор меры</span><span class="multi-filter-count" aria-live="polite"></span></summary>
+      <div class="multi-filter-options" id="operatorChips"></div>
+    </details>
+
+    <!-- Фильтр временно скрыт. Вернуть: убрать hidden -->
     <div class="filter-group" hidden>
-      <div class="label">Сайт</div>
-      <div class="chip-list" id="siteChips"></div>
-    </div>
-
-    <div class="filter-group">
-      <div class="label">Оператор меры</div>
-      <div class="chip-list" id="operatorChips"></div>
-    </div>
-
-    <div class="filter-group">
       <div class="label">Дата публикации</div>
       <div class="date-range">
         <input type="date" id="pubFrom"><span>—</span><input type="date" id="pubTo">
       </div>
     </div>
 
-    <div class="filter-group">
+    <!-- Фильтр временно скрыт. Вернуть: убрать hidden -->
+    <div class="filter-group" hidden>
       <div class="label">Период действия меры</div>
       <div class="date-range">
         <input type="date" id="startFrom"><span>—</span><input type="date" id="startTo">
@@ -297,9 +301,9 @@
       <input type="text" id="npaFilter" placeholder="например, № 295">
     </div>
 
-    <details class="filter-group" id="sphereDetails">
-      <summary class="label">Сфера реализации <span id="sphereCount"></span></summary>
-      <div class="chip-list" id="sphereChips"></div>
+    <details class="filter-group multi-filter" id="sphereDetails">
+      <summary class="multi-filter-trigger"><span>Подотрасли</span><span class="multi-filter-count" aria-live="polite"></span></summary>
+      <div class="multi-filter-options" id="sphereChips"></div>
     </details>
   </aside>
 
@@ -307,8 +311,7 @@
   <aside class="list-pane" id="listPane">
     <div class="list-pane-head m-head" id="listHead">
       <h2>Публикации</h2>
-      <div class="count" id="listCount"></div>
-      <span class="head-version" id="currentVersionName"></span>
+      <div class="head-version-stack"><span class="head-version" id="currentVersionName"></span><span class="head-results-count" id="topbarMeta">— из — записей</span></div>
       <button class="m-collapse" type="button" aria-label="Свернуть или развернуть список"></button>
       <button class="btn btn-ghost btn-small" id="downloadResultsBtn" type="button">Скачать результат поиска в PDF</button>
     </div>
@@ -344,6 +347,100 @@
 
 </div>
 
+<!-- Футер ЦСР РБ из предоставленной HTML-страницы. -->
+<footer class="footer" aria-label="Контакты и информация о Центре стратегических разработок">
+			<div class="footer__container">
+				<div class="footer__inner">
+					<div class="footer__logo">
+						<a href="https://csr-rb.ru/">
+							<img class="footer-brand" src="assets/footer-logo.png" width="312" height="172" alt="Центр стратегических разработок Республики Башкортостан">
+						</a>
+            <div class="footer-actions">
+              <button class="version-btn feedback-btn" id="feedbackBtn" type="button" title="Обратная связь" aria-label="Обратная связь">Отзыв</button>
+              <button class="version-btn" id="versionBtn" type="button">Отладка</button>
+            </div>
+					</div>
+					<div class="footer__wrap">
+						<div class="footer__row footer__menu-contacs">
+                            <div class="footer__contacts">
+                                <div class="footer__contacts-col">
+                                    <a href="tel:+73472151868">+7 (347) 215-18-68</a>
+                                    <a href="mailto:info@csr-rb.ru">info@csr-rb.ru</a>
+                                </div>
+                                <div class="footer__social">
+    <a href="https://t.me/csr_rb" aria-label="Telegram ЦСР РБ" target="_blank" rel="noopener noreferrer">
+        <svg xmlns="http://www.w3.org/2000/svg" width="48" height="48" viewBox="0 0 48 48" fill="none">
+            <g clip-path="url(#clip0_405_3532)">
+                <circle cx="24" cy="24" r="22" fill="white"></circle>
+                <path fill-rule="evenodd" clip-rule="evenodd" d="M0 24C0 37.2548 10.7452 48 24 48C37.2548 48 48 37.2548 48 24C48 10.7452 37.2548 0 24 0C10.7452 0 0 10.7452 0 24ZM19.6 35L20.0083 28.8823L31.1369 18.839C31.6253 18.4055 31.0303 18.1941 30.3819 18.5873L16.6473 27.2523L10.7147 25.4007C9.4335 25.0084 9.4243 24.128 11.0023 23.4951L34.1203 14.5809C35.1762 14.1015 36.1953 14.8345 35.7922 16.4505L31.8552 35.0031C31.5803 36.3215 30.7837 36.6368 29.68 36.0278L23.6827 31.5969L20.8 34.4C20.7909 34.4088 20.7819 34.4176 20.7729 34.4264C20.4505 34.7403 20.1837 35 19.6 35Z" fill="black"></path>
+            </g>
+            <defs>
+                <clippath id="clip0_405_3532">
+                    <rect width="48" height="48" fill="white"></rect>
+                </clippath>
+            </defs>
+        </svg>
+    </a>
+    <a href="https://vk.com/csrrb" aria-label="ВКонтакте ЦСР РБ" target="_blank" rel="noopener noreferrer">
+        <svg xmlns="http://www.w3.org/2000/svg" width="48" height="48" viewBox="0 0 48 48" fill="none">
+            <g clip-path="url(#clip0_406_3574)">
+                <circle cx="24" cy="24" r="22" fill="white"></circle>
+                <path fill-rule="evenodd" clip-rule="evenodd" d="M24 0C10.7452 0 0 10.7452 0 24C0 37.2548 10.7452 48 24 48C37.2548 48 48 37.2548 48 24C48 10.7452 37.2548 0 24 0ZM25.9541 31.5762C25.7175 31.8257 25.2555 31.8761 25.2555 31.8761H23.7254C23.7254 31.8761 20.3497 32.0752 17.376 29.037C14.1331 25.7222 11.2695 19.1455 11.2695 19.1455C11.2695 19.1455 11.1043 18.7141 11.2833 18.5064C11.4849 18.2717 12.0346 18.2569 12.0346 18.2569L15.6919 18.2336C15.6919 18.2336 16.0363 18.2889 16.2829 18.4671C16.487 18.6146 16.601 18.8887 16.601 18.8887C16.601 18.8887 17.192 20.3562 17.9745 21.6835C19.5033 24.2756 20.2145 24.8422 20.7329 24.5644C21.4892 24.1601 21.2625 20.9006 21.2625 20.9006C21.2625 20.9006 21.2763 19.7183 20.8819 19.191C20.5764 18.783 20.0004 18.6637 19.7462 18.6306C19.5396 18.6035 19.8777 18.134 20.3159 17.9239C20.9745 17.608 22.1365 17.5896 23.51 17.6031C24.5806 17.6141 24.8886 17.6793 25.3068 17.7788C26.2774 18.0087 26.2471 18.7455 26.1817 20.3357C26.1621 20.8113 26.1394 21.3631 26.1394 22.0006C26.1394 22.1439 26.1352 22.2966 26.1308 22.4537C26.1081 23.2683 26.0821 24.2012 26.629 24.5485C26.9095 24.7254 27.5944 24.5743 29.3085 21.7179C30.1211 20.3635 30.7296 18.7719 30.7296 18.7719C30.7296 18.7719 30.8636 18.488 31.0702 18.3663C31.2818 18.2422 31.5673 18.2803 31.5673 18.2803L35.4162 18.2569C35.4162 18.2569 36.5732 18.1205 36.7597 18.6343C36.9563 19.1713 36.3278 20.4274 34.7551 22.4849C33.2633 24.4371 32.5374 25.1558 32.604 25.7915C32.6527 26.256 33.1246 26.6761 34.0302 27.5006C35.9205 29.2235 36.4273 30.1299 36.549 30.3477C36.5591 30.3657 36.5665 30.379 36.5719 30.3877C37.4196 31.7679 35.6316 31.8761 35.6316 31.8761L32.2121 31.9228C32.2121 31.9228 31.4784 32.0654 30.5118 31.414C30.0054 31.073 29.5106 30.5162 29.0394 29.9858C28.3196 29.1758 27.6548 28.4276 27.0873 28.6043C26.1344 28.9018 26.1632 30.9162 26.1632 30.9162C26.1632 30.9162 26.1707 31.3476 25.9541 31.5762Z" fill="black"></path>
+            </g>
+            <defs>
+                <clippath id="clip0_406_3574">
+                    <rect width="48" height="48" fill="white"></rect>
+                </clippath>
+            </defs>
+        </svg>
+    </a>
+</div>                            </div>
+
+							<nav class="footer__menu" aria-label="Разделы сайта ЦСР РБ">
+								<ul class="footer__list">
+									<li class="footer__item"><a href="https://csr-rb.ru/about/">Команда</a></li>
+									<li class="footer__item">
+										<a href="https://csr-rb.ru/support-your-projects/">Поддержка проектов</a>
+									</li>
+									<li class="footer__item">
+										<a href="https://csr-rb.ru/anti-corruption/">Документы</a>
+									</li>
+									<li class="footer__item"><a href="https://csr-rb.ru/news/">Новости</a></li>
+									<li class="footer__item"><a href="https://csr-rb.ru/analytics/">Аналитика</a></li>
+								</ul>
+							</nav>
+							<a class="footer__email" href="mailto:b.shishkov@csr-rb.ru">
+								b.shishkov@csr-rb.ru
+							</a>
+						</div>
+						<div class="footer__row">
+							<span class="footer__copyright">
+								© Центр Стратегических Разработок Республики Башкортостан 2026								csr-rb.ru
+							</span>
+							<address class="footer__address">
+								Адрес: 450101, Россия, Республика Башкортостан, г. Уфа, Тукаева, 46
+							</address>
+							<ul class="footer__links">
+								<li class="footer__link">
+									<a href="https://csr-rb.ru/policy/">Политика конфиденциальности</a>
+								</li>
+								<li class="footer__link">
+									<a href="https://csr-rb.ru/personal/">Согласие на обработку персональных данных</a>
+								</li>
+																<li class="footer__link">
+                                    <a target="_blank" rel="noopener noreferrer" href="https://csr-rb.ru/anti-corruption/2023/12-14-01.pdf">Положение об антикоррупционной политике</a>
+								</li>
+								<li class="footer__link">
+                                    <a target="_blank" rel="noopener noreferrer" href="https://csr-rb.ru/upload/%D0%9F%D0%BE%D0%BB%D0%BE%D0%B6%D0%B5%D0%BD%D0%B8%D0%B5%20%D0%BE%20%D0%B7%D0%B0%D1%89%D0%B8%D1%82%D0%B5%20%D0%BF%D0%B5%D1%80%D1%81%D0%BE%D0%BD%D0%B0%D0%BB%D1%8C%D0%BD%D1%8B%D1%85%20%D0%B4%D0%B0%D0%BD%D0%BD%D1%8B%D1%85%20%D0%A6%D0%A1%D0%A0%20%D0%A0%D0%91.pdf">Положение о защите персональных данных ЦСР&nbsp;РБ</a>
+								</li>
+								<li class="footer__link"><span>© 2026 csr-rb.ru</span></li>
+							</ul>
+						</div>
+					</div>
+				</div>
+			</div>
+		</footer>
+
 <div class="version-overlay" id="versionOverlay">
   <div class="version-modal" role="dialog" aria-modal="true" aria-labelledby="versionTitle">
     <button class="version-back" id="versionBack" type="button">← Назад</button>
@@ -357,13 +454,12 @@
 
 <script src="js/extras.js"></script>
 <script src="js/app3.js"></script>
-<script src="js/feedback.js"></script>
+<script src="js/feedback.js?v=2"></script>
 
 <script>
 (function () {
   var $ = function (id) { return document.getElementById(id); };
 
-  var filtersPane = $("filtersPane");
   var listPane    = $("listPane");
   var detailWrap  = $("detailWrap");
   var detailPane  = $("detailPane");
@@ -385,7 +481,6 @@
       sync();
     };
   }
-  var setFiltersCollapsed = bindCollapse(filtersPane, $("filtersHead"));
   var setListCollapsed    = bindCollapse(listPane, $("listHead"));
 
   var saved = null;
@@ -393,11 +488,9 @@
   function showDetail() {
     if (detailWrap.hidden) {
       saved = {
-        filters: filtersPane.classList.contains("collapsed"),
         list: listPane.classList.contains("collapsed")
       };
     }
-    setFiltersCollapsed(true);
     setListCollapsed(true);
     detailWrap.hidden = false;
     setTimeout(function () {
@@ -407,7 +500,6 @@
   function hideDetail() {
     detailWrap.hidden = true;
     if (saved) {
-      setFiltersCollapsed(saved.filters);
       setListCollapsed(saved.list);
       saved = null;
     }
@@ -430,5 +522,6 @@
   }).observe(versionOv, { attributes: true, attributeFilter: ["class"] });
 })();
 </script>
+<script src="js/tour.js"></script>
 </body>
 </html>

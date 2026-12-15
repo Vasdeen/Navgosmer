@@ -66,6 +66,10 @@
             <div class="tour-progress-track" aria-hidden="true"><span></span></div>
             <h2 id="tourTitle"></h2>
             <p id="tourText"></p>
+            <div class="tour-controls" style="gap:8px;margin:8px 0;flex-wrap:wrap;justify-content:flex-start">
+                <button type="button" class="tour-replay tour-back">Повторить озвучку</button>
+                <button type="button" class="tour-mute tour-back" aria-pressed="false">Выключить звук</button>
+            </div>
             <div class="tour-controls">
                 <button class="tour-back" type="button">Назад</button>
                 <button class="tour-next" type="button">Далее</button>
@@ -80,9 +84,34 @@
     const track = root.querySelector(".tour-progress-track span");
     const heading = $("#tourTitle");
     const copy = $("#tourText");
-    const back = root.querySelector(".tour-back");
+    const back = root.querySelector(".tour-back:not(.tour-replay):not(.tour-mute)");
     const next = root.querySelector(".tour-next");
 
+    const narration = new Audio();
+    narration.preload = "auto";
+    const audioBase = new URL("../assets/tour-audio/", document.currentScript.src);
+    const mute = root.querySelector(".tour-mute");
+    const replay = root.querySelector(".tour-replay");
+    let soundEnabled = true;
+    function stopNarration() {
+        narration.pause();
+        if (narration.readyState) narration.currentTime = 0;
+    }
+    function playNarration(index) {
+        stopNarration();
+        if (!soundEnabled || index < 0) return;
+        narration.src = new URL(`step-${index + 1}.mp3`, audioBase).href;
+        narration.play().catch(() => {});
+    }
+    mute.addEventListener("click", () => {
+        soundEnabled = !soundEnabled;
+        mute.textContent = soundEnabled ? "Выключить звук" : "Включить звук";
+        mute.setAttribute("aria-pressed", String(!soundEnabled));
+        if (soundEnabled) playNarration(current); else stopNarration();
+    });
+    replay.addEventListener("click", () => {
+        if (!soundEnabled) mute.click(); else playNarration(current);
+    });
     let current = -1;
     let raf = 0;
     let inspecting = false;
@@ -299,6 +328,7 @@
         clearTimeout(sourceTimer);
         stepToken++;
         current = index;
+        playNarration(index);
         if (previous >= 0 && index > previous) resetStep();
         if (index === 7) inspecting = previous === 8 && !!(chosen() && source() && detailVisible());
         if (index === 5 || index === 6 || (index === 7 && !inspecting)) ensureList();
@@ -324,6 +354,7 @@
         if (current < 0) return;
         const wasStep = current;
         current = -1;
+        stopNarration();
         clearTimeout(sourceTimer);
         cancelAnimationFrame(raf);
         root.hidden = true;

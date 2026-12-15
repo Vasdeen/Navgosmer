@@ -2421,3 +2421,18 @@ summary:focus-visible {
   .tour-progress-track { margin: 6px 0 11px; }
 }
 @media print { .instruction-tour { display: none !important; } }
+
+/* Два независимых способа обучения */
+.instruction-actions { display: flex; flex-direction: column; gap: 8px; width: 100%; }
+.instruction-actions .banner-video-btn { width: 100%; }
+.video-instruction-dialog { box-sizing: border-box; width: min(1000px, 96vw); max-width: 96vw; max-height: 96dvh; padding: 12px; overflow: auto; }
+.video-instruction-dialog video { display: block; width: 100%; max-height: 72dvh; background: #000; object-fit: contain; }
+.video-instruction-dialog form { margin-top: 8px; }
+.video-instruction-dialog .video-rotate-hint { display: none; margin: 0 0 8px; }
+@media (pointer: coarse) and (orientation: portrait) {
+  .video-instruction-dialog .video-rotate-hint { display: block; }
+}
+@media (pointer: coarse) and (orientation: landscape) {
+  .video-instruction-dialog { width: 96vw; padding: 6px; }
+  .video-instruction-dialog video { max-height: calc(96dvh - 90px); }
+}

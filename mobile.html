@@ -175,16 +175,19 @@
           <span class="title">Дайджест мер поддержки</span>
         </div>
       </div>
-      <button class="banner-video-btn" id="instructionBtn" type="button" aria-haspopup="dialog">
+      <div class="instruction-actions">
+      <button class="banner-video-btn" id="videoInstructionBtn" type="button" aria-haspopup="dialog">
         <span class="video-play-icon" aria-hidden="true"></span>
-        НАЧАТЬ ИНСТРУКЦИЮ
+        СМОТРЕТЬ ВИДЕОИНСТРУКЦИЮ
       </button>
+      <button class="banner-video-btn" id="instructionBtn" type="button" aria-haspopup="dialog">ПРОЙТИ ПО ШАГАМ</button>
+      </div>
     </div>
 
     <!-- Информационное поле: замените текст внутри .banner-info своим текстом. -->
     <div class="banner-info" id="bannerInfo">
       <p>Навигатор мер поддержки - это интерактивная база регулярно обновляемых мер поддержки (федеральных) с возможностью гибкого фильтрации и аналитики для внутреннего использования, формирующая на выходе индивидуальный документ PDF.</p>
-      <p class="banner-info-callout"><strong>Нажмите на кнопку «Начать инструкцию» выше, чтобы начать работу.</strong></p>
+      <p class="banner-info-callout"><strong>Посмотрите видеоинструкцию или пройдите обучение по шагам.</strong></p>
     </div>
   </section>
 
@@ -222,7 +225,8 @@
 
 <dialog class="video-instruction-dialog" id="videoInstructionDialog" aria-labelledby="videoInstructionTitle">
   <h2 id="videoInstructionTitle">Видеоинструкция</h2>
-  <p>Видеоинструкция пока не опубликована. Ссылка появится здесь позднее.</p>
+  <p class="video-rotate-hint">Поверните телефон горизонтально для удобного просмотра.</p>
+  <video id="instructionVideo" controls playsinline preload="none" src="assets/Navigator_instruction_new_audio.mp4"></video>
   <form method="dialog">
     <button class="btn" type="submit">Закрыть</button>
   </form>
@@ -531,5 +535,6 @@
 })();
 </script>
 <script src="js/tour.js"></script>
+<script src="js/video-instruction.js"></script>
 </body>
 </html>

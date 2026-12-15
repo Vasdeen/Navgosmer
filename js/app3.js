@@ -1210,6 +1210,7 @@ function render() {
                         const toolbar = document.querySelector(".topbar-controls");
                         if (!detail || detail.hidden) return;
                         const bounds = detail.getBoundingClientRect();
+<<<<<<< HEAD
                         const stage = document.querySelector(".workspace-stage");
                         if (stage && window.matchMedia("(min-width: 821px) and (min-height: 420px)").matches) {
                             // При закреплённой рабочей области не сдвигаем страницу,
@@ -1223,6 +1224,8 @@ function render() {
                             window.scrollTo({ top: Math.max(0, top), behavior: "instant" });
                             return;
                         }
+=======
+>>>>>>> 7c740f25fcd1e312bca879fc1841deabba39d0d7
                         const offset = (toolbar?.getBoundingClientRect().height || 0) + 8;
                         if (bounds.top < offset || bounds.top >= window.innerHeight ||
                             (bounds.bottom > window.innerHeight && bounds.top > offset + 8)) {
@@ -1920,6 +1923,7 @@ document.addEventListener(
 
 
 /* =========================================================
+<<<<<<< HEAD
    Быстрые фильтры и полная выдвижная панель
    ========================================================= */
 
@@ -1947,6 +1951,58 @@ document.addEventListener(
         });
     }
 
+=======
+   Видеоинструкция
+   Укажите ссылку на готовое видео в VIDEO_INSTRUCTION_URL.
+   ========================================================= */
+
+const VIDEO_INSTRUCTION_URL = "";
+
+(function setupVideoInstruction() {
+    const button = document.getElementById("videoInstructionBtn");
+    const dialog = document.getElementById("videoInstructionDialog");
+    if (!button || !dialog) return;
+
+    if (VIDEO_INSTRUCTION_URL) button.removeAttribute("aria-haspopup");
+    button.addEventListener("click", () => {
+        if (VIDEO_INSTRUCTION_URL) {
+            window.open(VIDEO_INSTRUCTION_URL, "_blank", "noopener,noreferrer");
+        } else {
+            dialog.showModal();
+        }
+    });
+})();
+
+
+/* =========================================================
+   Быстрые фильтры и полная выдвижная панель
+   ========================================================= */
+
+(function setupFilterPanel() {
+    const bar = document.getElementById("quickFilters");
+    const toggle = document.getElementById("filtersToggle");
+    const pane = document.getElementById("filtersPane");
+    const backdrop = document.getElementById("filtersBackdrop");
+    const close = document.getElementById("filtersClose");
+    const topbar = document.querySelector(".topbar");
+
+    if (!bar || !toggle || !pane || !backdrop || !close) return;
+
+    const menus = [...bar.querySelectorAll(".quick-filter")];
+    const quickReset = document.getElementById("quickResetFilters");
+    if (quickReset) {
+        quickReset.addEventListener("click", () => {
+            document.getElementById("resetFilters")?.click();
+        });
+    }
+
+    function closeQuick(except) {
+        menus.forEach(menu => {
+            if (menu !== except) menu.open = false;
+        });
+    }
+
+>>>>>>> 7c740f25fcd1e312bca879fc1841deabba39d0d7
     menus.forEach(menu => menu.addEventListener("toggle", () => {
         if (menu.open) closeQuick(menu);
     }));

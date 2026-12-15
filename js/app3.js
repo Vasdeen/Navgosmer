@@ -331,10 +331,15 @@ function buildMultiSelect(container, values, activeSet, onToggle) {
         input.checked = activeSet.has(input.value);
     });
 
-    const count = container.closest(".multi-filter")
-        ?.querySelector(".multi-filter-count");
+    const filter = container.closest(".multi-filter");
+    const count = filter?.querySelector(".multi-filter-count");
     if (count) {
-        count.textContent = activeSet.size ? 'Выбрано: ' + activeSet.size : "";
+        const compact = filter.classList.contains("quick-filter");
+        const next = activeSet.size
+            ? (compact ? String(activeSet.size) : "Выбрано: " + activeSet.size)
+            : "";
+        if (count.textContent !== next) count.textContent = next;
+        if (compact) count.title = activeSet.size ? "Выбрано: " + activeSet.size : "";
     }
 }
 
@@ -1217,56 +1222,26 @@ function render() {
     );
 
     /*
-     * Фильтр типов
+     * Быстрые фильтры и те же списки в полной панели используют
+     * одно состояние. Изменение любого чекбокса синхронизирует оба.
      */
+    const sharedFilters = [
+        ["typeChips", "quickTypeChips", uniqueSorted(DATA.flatMap(getTypes)), state.types],
+        ["kindChips", "quickKindChips", uniqueSorted(DATA.flatMap(getKinds)), state.kinds],
+        ["groupChips", "quickGroupChips", uniqueSorted(DATA.flatMap(getGroups)), state.groups]
+    ];
 
-    buildMultiSelect(
-        document.getElementById("typeChips"),
+    for (const [panelId, quickId, values, activeSet] of sharedFilters) {
+        buildMultiSelect(document.getElementById(panelId), values, activeSet, render);
+        buildMultiSelect(document.getElementById(quickId), values, activeSet, render);
 
-        uniqueSorted(DATA.flatMap(getTypes)),
-
-        state.types,
-
-        render
-    );
-
-
-    /*
-     * Фильтр видов меры
-     */
-
-    buildMultiSelect(
-        document.getElementById("kindChips"),
-
-        uniqueSorted(DATA.flatMap(getKinds)),
-
-        state.kinds,
-
-        render
-    );
-
-
-    /*
-     * Фильтр групп отраслей (скрыт, если в CSV нет такого столбца)
-     */
-
-    const groupValues =
-        uniqueSorted(DATA.flatMap(getGroups));
-
-    buildMultiSelect(
-        document.getElementById("groupChips"),
-        groupValues,
-        state.groups,
-        render
-    );
-
-    const groupBox =
-        document.getElementById("groupChips")?.closest(".filter-group");
-
-    if (groupBox) {
-        groupBox.hidden = !groupValues.length;
+        if (panelId === "groupChips") {
+            for (const id of [panelId, quickId]) {
+                const group = document.getElementById(id)?.closest(".multi-filter");
+                if (group) group.hidden = !values.length;
+            }
+        }
     }
-
 
     /*
      * Фильтр сайтов
@@ -1907,29 +1882,78 @@ document.addEventListener(
 
 
 /* =========================================================
-   Мобильные фильтры
+   Быстрые фильтры и полная выдвижная панель
    ========================================================= */
 
-const filtersToggle =
-    document.getElementById("filtersToggle");
+(function setupFilterPanel() {
+    const bar = document.getElementById("quickFilters");
+    const toggle = document.getElementById("filtersToggle");
+    const pane = document.getElementById("filtersPane");
+    const backdrop = document.getElementById("filtersBackdrop");
+    const close = document.getElementById("filtersClose");
+    const topbar = document.querySelector(".topbar");
 
-if (filtersToggle) {
+    if (!bar || !toggle || !pane || !backdrop || !close) return;
 
-    filtersToggle.addEventListener(
-        "click",
-        () => {
+    const menus = [...bar.querySelectorAll(".quick-filter")];
 
-            const filtersPane =
-                document.getElementById(
-                    "filtersPane"
-                );
+    function closeQuick(except) {
+        menus.forEach(menu => {
+            if (menu !== except) menu.open = false;
+        });
+    }
 
-            if (filtersPane) {
-                filtersPane.classList.toggle("open");
+    menus.forEach(menu => menu.addEventListener("toggle", () => {
+        if (menu.open) closeQuick(menu);
+    }));
+
+    function setPanel(open, returnFocus = true) {
+        if (open) closeQuick();
+        pane.classList.toggle("open", open);
+        pane.inert = !open;
+        pane.setAttribute("aria-hidden", String(!open));
+        backdrop.hidden = !open;
+        toggle.setAttribute("aria-expanded", String(open));
+        if (open) close.focus();
+        else if (returnFocus) toggle.focus();
+    }
+
+    toggle.addEventListener("click", () => setPanel(!pane.classList.contains("open")));
+    close.addEventListener("click", () => setPanel(false));
+    backdrop.addEventListener("click", () => setPanel(false));
+
+    document.addEventListener("click", event => {
+        if (!bar.contains(event.target)) closeQuick();
+    });
+
+    document.addEventListener("keydown", event => {
+        if (event.key !== "Escape") return;
+        if (pane.classList.contains("open")) {
+            setPanel(false);
+        } else {
+            const openMenu = menus.find(menu => menu.open);
+            if (openMenu) {
+                closeQuick();
+                openMenu.querySelector("summary")?.focus();
             }
         }
-    );
-}
+    });
+
+    // Высота шапки меняется, когда быстрые кнопки переносятся
+    // на новую строку; панель всегда начинается сразу под ней.
+    if (topbar) {
+        const syncHeaderHeight = () => {
+            document.documentElement.style.setProperty(
+                "--topbar-h", topbar.getBoundingClientRect().height + "px"
+            );
+        };
+        syncHeaderHeight();
+        if (typeof ResizeObserver !== "undefined") {
+            new ResizeObserver(syncHeaderHeight).observe(topbar);
+        }
+        window.addEventListener("resize", syncHeaderHeight);
+    }
+})();
 
 
 //==========================================================================

@@ -25,7 +25,7 @@
   --radius: 4px;
   --radius-block: 10px;
   --surface: rgba(255, 255, 255, 0.78);
-  --topbar-h: 84px;
+  --topbar-h: 116px;
   --list-w: 380px;
   --side-w: 310px;
   --pane-pad: 32px;
@@ -65,8 +65,9 @@ input {
 /* Шапка (как на csr-rb: белая, тонкая линия) */
 
 .topbar {
-  height: var(--topbar-h);
-  padding: 0 28px;
+  min-height: 112px;
+  height: auto;
+  padding: 10px 28px;
   display: flex;
   align-items: center;
   gap: 20px;
@@ -111,9 +112,13 @@ input {
   white-space: nowrap;
 }
 
+.search-block {
+  flex: 1 1 auto;
+  min-width: 0;
+  max-width: 720px;
+}
+
 .searchwrap {
-  flex: 1;
-  max-width: 480px;
   position: relative;
 }
 
@@ -172,10 +177,13 @@ input {
 }
 
 .filters-toggle {
-  display: none;
-  background: var(--teal);
-  border: none;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  background: #1d626c;
+  border: 1px solid #1d626c;
   color: #fff;
+  font-weight: 600;
 }
 
 .filters-toggle:hover {
@@ -303,7 +311,7 @@ input {
 
 .layout {
   display: grid;
-  grid-template-columns: var(--list-w) minmax(0, 1fr) var(--side-w);
+  grid-template-columns: var(--list-w) minmax(0, 1fr);
   height: calc(100vh - var(--topbar-h));
 }
 
@@ -651,7 +659,7 @@ input {
     display: grid;
     grid-template-columns: var(--list-w) minmax(0, 1fr) var(--side-w);
     gap: 0;
-    padding: 0;
+    padding: 10px 0;
     border-bottom: 1px solid var(--line);
   }
 
@@ -677,7 +685,7 @@ input {
     font-size: 21px;
   }
 
-  .searchwrap {
+  .search-block {
     max-width: none;
     margin: 0 var(--pane-pad);
   }
@@ -829,19 +837,73 @@ input {
 /* Фильтры */
 
 .filters-pane {
+  position: fixed;
+  top: var(--topbar-h);
+  right: 0;
+  bottom: 0;
+  width: min(360px, 100vw);
+  z-index: 70;
   border-left: 1px solid var(--line);
   background: var(--bg);
   overflow-y: auto;
   overflow-x: hidden;
+  overscroll-behavior: contain;
   padding: 18px 18px 36px;
   min-width: 0;
+  box-shadow: -10px 0 32px rgba(7, 25, 29, 0.16);
+  visibility: hidden;
+  transform: translateX(100%);
+  transition: transform 0.22s ease, visibility 0s linear 0.22s;
+}
+
+.filters-pane.open {
+  visibility: visible;
+  transform: translateX(0);
+  transition: transform 0.22s ease, visibility 0s;
+}
+
+.filters-backdrop {
+  position: fixed;
+  inset: var(--topbar-h) 0 0;
+  background: rgba(7, 25, 29, 0.12);
+  z-index: 60;
+}
+
+.filters-backdrop[hidden] {
+  display: none;
+}
+
+.filters-close {
+  flex: 0 0 34px;
+  height: 34px;
+  display: grid;
+  place-items: center;
+  border: 1px solid var(--line);
+  border-radius: var(--radius);
+  background: var(--bg);
+  color: var(--ink);
+  font-size: 24px;
+  line-height: 1;
+  cursor: pointer;
+}
+
+.filters-close:hover {
+  background: var(--bg-hover);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .filters-pane, .filters-pane.open { transition: none; }
 }
 
 .filters-head {
   display: flex;
   align-items: center;
-  justify-content: space-between;
+  gap: 10px;
   margin-bottom: 16px;
+}
+
+.filters-head .reset-link {
+  margin-left: auto;
 }
 
 .filters-head h2 {
@@ -1078,6 +1140,91 @@ summary:focus-visible {
   color: var(--ink-faint);
 }
 
+/* Быстрые фильтры непосредственно под строкой поиска */
+.quick-filters {
+  position: relative;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px;
+  margin-top: 8px;
+}
+
+.quick-filter {
+  flex: 0 1 auto;
+  min-width: 0;
+  margin: 0;
+}
+
+.quick-filter .multi-filter-trigger {
+  min-height: 36px;
+  padding: 7px 9px;
+  gap: 6px;
+  font-family: var(--font-body);
+  font-size: 13px;
+  white-space: nowrap;
+}
+
+.quick-filter .multi-filter-trigger::after {
+  flex-basis: 6px;
+  width: 6px;
+  height: 6px;
+}
+
+.quick-filter[open] {
+  border-color: var(--teal);
+  background: var(--teal-tint);
+}
+
+.quick-filter .multi-filter-count {
+  min-width: 18px;
+  padding: 1px 4px;
+  border-radius: 9px;
+  background: var(--teal-tint);
+  text-align: center;
+}
+
+.quick-filter .multi-filter-count:empty {
+  display: none;
+}
+
+.quick-filter .multi-filter-options {
+  position: absolute;
+  z-index: 10;
+  top: calc(100% + 6px);
+  left: 0;
+  width: min(100%, 440px);
+  max-height: min(300px, 50vh);
+  border: 1px solid var(--line);
+  border-radius: var(--radius-block);
+  background: var(--bg);
+  box-shadow: 0 10px 25px rgba(7, 25, 29, 0.15);
+}
+
+.quick-filters .filters-toggle {
+  height: 38px;
+  padding: 0 10px;
+  margin-left: auto;
+  font-size: 13px;
+}
+
+.multi-filter[hidden] {
+  display: none;
+}
+
+@media (max-width: 768px) {
+  .quick-filters { gap: 4px; }
+  .quick-filter .multi-filter-trigger {
+    padding: 7px 5px;
+    gap: 4px;
+    font-size: 12px;
+  }
+  .quick-filters .filters-toggle {
+    padding: 0 7px;
+    font-size: 12px;
+  }
+}
+
 /* Адаптив */
 
 @media (max-width: 1180px) {
@@ -1090,42 +1237,27 @@ summary:focus-visible {
     grid-template-columns: var(--list-w) minmax(0, 1fr);
   }
 
-  .center-col {
-    transition: margin-right 0.2s ease;
-  }
-
   .detail-title {
     font-size: 23px;
   }
 
-  /* открытые фильтры не перекрывают карточку, а сдвигают её */
-  .layout:has(.filters-pane.open) .center-col {
-    margin-right: var(--side-w);
-  }
-
-  .filters-pane {
-    position: fixed;
-    top: var(--topbar-h);
-    right: 0;
-    bottom: 0;
-    width: var(--side-w);
-    z-index: 40;
-    transform: translateX(100%);
-    transition: transform 0.2s ease;
-    box-shadow: -6px 0 20px rgba(7, 25, 29, 0.1);
-  }
-
-  .filters-pane.open {
-    transform: translateX(0);
-  }
-
-  .filters-toggle {
-    display: inline-flex;
-    align-items: center;
-  }
 }
 
 @media (max-width: 820px) {
+  .topbar {
+    flex-wrap: wrap;
+    min-height: 0;
+    gap: 10px 12px;
+    padding: 12px 14px;
+  }
+
+  .search-block {
+    flex: 1 1 100%;
+    max-width: none;
+    order: 3;
+    margin: 0;
+  }
+
   .detail-pane .detail-meta {
     grid-template-columns: 1fr;
   }
@@ -1535,7 +1667,8 @@ summary:focus-visible {
 @media print {
   body:not(.printing-results) .topbar,
   body:not(.printing-results) .list-pane,
-  body:not(.printing-results) .filters-pane,
+  .filters-pane,
+  .filters-backdrop,
   body:not(.printing-results) .view-tabs,
   body:not(.printing-results) .chart-pane,
   body:not(.printing-results) .detail-actions {

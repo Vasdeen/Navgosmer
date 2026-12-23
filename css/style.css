@@ -650,6 +650,10 @@ input {
   color: var(--ink);
 }
 
+.detail-summary p {
+  white-space: pre-line;
+}
+
 .detail-section p {
   margin: 0;
   color: var(--ink);
@@ -1295,6 +1299,51 @@ input {
   overscroll-behavior: contain;
 }
 
+/* Список месяцев выпуска, сгруппированный по годам. */
+#issueMonthChips {
+  max-height: none;
+  overflow: visible;
+  overscroll-behavior: auto;
+  padding: 4px 10px 6px;
+}
+
+.issue-year + .issue-year {
+  border-top: 1px solid var(--line-soft);
+}
+
+.issue-year > .issue-year-trigger {
+  min-height: 40px;
+  padding: 8px 4px;
+  font-size: 14px;
+}
+
+.issue-year[open] > .issue-year-trigger::after {
+  transform: rotate(-135deg);
+  margin-top: 4px;
+}
+
+.issue-year-count {
+  color: var(--teal);
+  font-family: var(--font-body);
+  font-size: 12px;
+  font-weight: 500;
+  white-space: nowrap;
+}
+
+.issue-year-count:empty {
+  display: none;
+}
+
+.issue-year-options {
+  padding: 0 0 4px 12px;
+}
+
+@media (max-width: 768px) {
+  .issue-year > .issue-year-trigger {
+    min-height: 44px;
+  }
+}
+
 .multi-filter-option {
   display: flex;
   align-items: flex-start;
@@ -1615,6 +1664,10 @@ summary:focus-visible {
   background: #e9eeef;
 }
 
+.mode-filter .mode-switch + .mode-switch {
+  margin-top: 12px;
+}
+
 .mode-switch input {
   position: absolute;
   opacity: 0;
@@ -1637,11 +1690,15 @@ summary:focus-visible {
   cursor: pointer;
 }
 
-.mode-switch label[for="modeAll"] {
+.mode-switch label[for="modeAll"],
+.mode-switch label[for="fullMentionAll"],
+.mode-switch label[for="quickMentionAll"] {
   grid-column: 1;
 }
 
-.mode-switch label[for="modeContest"] {
+.mode-switch label[for="modeContest"],
+.mode-switch label[for="fullMentionSupport"],
+.mode-switch label[for="quickMentionSupport"] {
   grid-column: 2;
 }
 
@@ -1656,7 +1713,9 @@ summary:focus-visible {
   transition: transform 0.2s ease;
 }
 
-#modeContest:checked ~ .mode-thumb {
+#modeContest:checked ~ .mode-thumb,
+#fullMentionSupport:checked ~ .mode-thumb,
+#quickMentionSupport:checked ~ .mode-thumb {
   transform: translateX(100%);
 }
 
@@ -2251,7 +2310,8 @@ summary:focus-visible {
     display: flow-root;
     zoom: var(--detail-scale, 1);
   }
-  .workspace-screen .detail-fit .detail-title { margin-bottom: 10px; }
+  .workspace-screen .detail-fit .detail-title,
+  .workspace-screen .detail-fit .detail-summary { margin-bottom: 10px; }
   .workspace-screen .detail-fit .detail-meta { margin-bottom: 10px; }
   .workspace-screen .detail-fit .detail-actions { margin-top: 14px; }
   .workspace-screen .detail-fit .meta-item { padding: 8px 0; }
@@ -2435,4 +2495,9 @@ summary:focus-visible {
 @media (pointer: coarse) and (orientation: landscape) {
   .video-instruction-dialog { width: 96vw; padding: 6px; }
   .video-instruction-dialog video { max-height: calc(96dvh - 90px); }
+}
+
+/* Режим упоминаний доступен только в полной панели фильтров. */
+.quick-mention-switch[hidden] {
+  display: none !important;
 }

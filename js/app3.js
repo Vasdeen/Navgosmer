@@ -250,6 +250,7 @@ const state = {
     pubFrom: "",
     issueFrom: "",
     issueTo: "",
+    issueMonths: new Set(),
     pubTo: "",
 
     startFrom: "",
@@ -267,6 +268,9 @@ const state = {
 
     // true — показывать только конкурсы
     contestsOnly: false,
+
+    // true — только меры поддержки (is_news = 0)
+    supportOnly: false,
 
     selected: null
 };
@@ -286,7 +290,7 @@ function fmtDate(value) {
 // фокус чекбокса, раскрытое состояние и позиция прокрутки.
 const multiFilterCache = new WeakMap();
 
-function buildMultiSelect(container, values, activeSet, onToggle) {
+function buildMultiSelect(container, values, activeSet, onToggle, labelForValue = value => value) {
     if (!container) return;
 
     let cached = multiFilterCache.get(container);
@@ -309,7 +313,7 @@ function buildMultiSelect(container, values, activeSet, onToggle) {
             });
 
             const text = document.createElement("span");
-            text.textContent = value;
+            text.textContent = labelForValue(value);
             option.append(input, text);
             fragment.appendChild(option);
             return input;
@@ -637,16 +641,188 @@ function getHaystack(item) {
 
 
 /*
- * Дата выпуска дайджеста зависит от столбца «Дата сбора».
- * Если его нет — «Дата выпуска дайджеста», иначе дата публикации.
+ * Оба фильтра выпуска используют только «Период сбора информации»,
+ * а не фактическую дату сбора или дату публикации.
  */
-function getIssueDate(item) {
+function parseIssueDate(value) {
+    const text = String(value ?? "").trim();
+    const dmy = text.match(/^(\d{1,2})\.(\d{1,2})\.(\d{4})$/);
+    const iso = text.match(/^(\d{4})-(\d{2})-(\d{2})$/);
+    if (!dmy && !iso) return "";
 
-    return dateToComparable(
-        item["Дата сбора"] ??
-        item["Дата выпуска дайджеста"] ??
-        item["Дата публикации"]
-    );
+    const [year, month, day] = dmy
+        ? [Number(dmy[3]), Number(dmy[2]), Number(dmy[1])]
+        : [Number(iso[1]), Number(iso[2]), Number(iso[3])];
+
+    if (year < 1 || month < 1 || month > 12 || day < 1) return "";
+    const leap = year % 4 === 0 && (year % 100 !== 0 || year % 400 === 0);
+    const days = [31, leap ? 29 : 28, 31, 30, 31, 30, 31, 31, 30, 31, 30, 31];
+    if (day > days[month - 1]) return "";
+
+    return String(year).padStart(4, "0") + "-" +
+        String(month).padStart(2, "0") + "-" + String(day).padStart(2, "0");
+}
+
+function getIssuePeriod(item) {
+    const value = String(item["Период сбора информации"] ?? "").trim();
+    if (!value) return null;
+
+    const single = parseIssueDate(value);
+    if (single) return { start: single, end: single };
+
+    const datePattern = "(?:\\d{1,2}\\.\\d{1,2}\\.\\d{4}|\\d{4}-\\d{2}-\\d{2})";
+    const match = value.match(new RegExp(
+        "^(?:с\\s+)?(" + datePattern + ")\\s*(?:[-–—−]|по|до)\\s*(" +
+        datePattern + ")$", "i"
+    ));
+    if (!match) return null;
+
+    const start = parseIssueDate(match[1]);
+    const end = parseIssueDate(match[2]);
+    if (!start || !end || start > end) return null;
+    return { start, end };
+}
+
+function matchesIssuePeriod(item, from, to) {
+    if (!from && !to) return true;
+    if (from && to && from > to) return false;
+
+    const period = getIssuePeriod(item);
+    if (!period) return false;
+
+    // Границы включительные: пересечения периодов допускаются.
+    return (!from || period.end >= from) &&
+        (!to || period.start <= to);
+}
+
+const ISSUE_MONTH_NAMES = [
+    "январь", "февраль", "март", "апрель", "май", "июнь",
+    "июль", "август", "сентябрь", "октябрь", "ноябрь", "декабрь"
+];
+
+function issueMonthLabel(key) {
+    const [year, month] = key.split("-");
+    return ISSUE_MONTH_NAMES[Number(month) - 1] + " " + year;
+}
+
+function getIssueMonthOptions() {
+    // Полный календарный список с января 2023 года по текущий месяц
+    // (или последний месяц более позднего выпуска в загруженной версии).
+    const now = new Date();
+    let last = String(now.getFullYear()) + "-" +
+        String(now.getMonth() + 1).padStart(2, "0");
+    for (const item of DATA) {
+        const period = getIssuePeriod(item);
+        if (period && period.end.slice(0, 7) > last) last = period.end.slice(0, 7);
+    }
+
+    const values = [];
+    for (let year = 2023, month = 1; ; ) {
+        const key = String(year) + "-" + String(month).padStart(2, "0");
+        if (key > last) break;
+        values.push(key);
+        if (++month > 12) { month = 1; year++; }
+    }
+    return values.reverse();
+}
+
+const issueMonthGroupCache = new WeakMap();
+
+// Отдельный список годов: сохраняем раскрытые группы и фокус при фильтрации.
+function buildIssueMonthSelect(container) {
+    if (!container) return;
+
+    const values = getIssueMonthOptions();
+    let cached = issueMonthGroupCache.get(container);
+    if (!cached || cached.values.length !== values.length ||
+        cached.values.some((key, index) => key !== values[index])) {
+        const openYears = new Set(
+            cached ? [...cached.groups].filter(([, group]) => group.details.open)
+                .map(([year]) => year) : []
+        );
+        const fragment = document.createDocumentFragment();
+        const groups = new Map();
+        const inputs = [];
+
+        for (const key of values) {
+            const [year, month] = key.split("-");
+            let group = groups.get(year);
+            if (!group) {
+                const details = document.createElement("details");
+                details.className = "issue-year";
+                details.dataset.year = year;
+                details.open = openYears.has(year);
+
+                const summary = document.createElement("summary");
+                summary.className = "multi-filter-trigger issue-year-trigger";
+
+                const name = document.createElement("span");
+                name.textContent = year;
+                const count = document.createElement("span");
+                count.className = "issue-year-count";
+                count.setAttribute("aria-live", "polite");
+                summary.append(name, count);
+
+                const options = document.createElement("div");
+                options.className = "issue-year-options";
+                details.append(summary, options);
+                fragment.appendChild(details);
+                group = { details, options, count, inputs: [] };
+                groups.set(year, group);
+            }
+
+            const option = document.createElement("label");
+            option.className = "multi-filter-option";
+            const input = document.createElement("input");
+            input.type = "checkbox";
+            input.value = key;
+            input.setAttribute("aria-label", issueMonthLabel(key));
+            input.addEventListener("change", () => {
+                if (input.checked) {
+                    state.issueMonths.add(key);
+                    clearIssueDates();
+                } else {
+                    state.issueMonths.delete(key);
+                }
+                render();
+            });
+
+            const label = document.createElement("span");
+            label.textContent = ISSUE_MONTH_NAMES[Number(month) - 1];
+            option.append(input, label);
+            group.options.appendChild(option);
+            group.inputs.push(input);
+            inputs.push(input);
+        }
+
+        container.replaceChildren(fragment);
+        cached = { values: [...values], groups, inputs };
+        issueMonthGroupCache.set(container, cached);
+    }
+
+    for (const input of cached.inputs) {
+        input.checked = state.issueMonths.has(input.value);
+    }
+    for (const group of cached.groups.values()) {
+        const selected = group.inputs.filter(input => input.checked).length;
+        group.count.textContent = selected ? "Выбрано: " + selected : "";
+    }
+
+    const count = container.closest(".multi-filter")?.querySelector(".multi-filter-count");
+    if (count) {
+        count.textContent = state.issueMonths.size ? "Выбрано: " + state.issueMonths.size : "";
+    }
+}
+
+function matchesIssueMonths(item, months) {
+    if (!months.size) return true;
+    const period = getIssuePeriod(item);
+    if (!period) return false;
+
+    const first = period.start.slice(0, 7);
+    const last = period.end.slice(0, 7);
+    // Любой пересекающийся выбранный месяц; запись отображается только один раз.
+    return [...months].some(month => first <= month && month <= last);
 }
 
 
@@ -705,8 +881,14 @@ function matchesFilters(item) {
 
 
     /*
-     * Только конкурсы
+     * Тип публикации и конкурсы
      */
+
+    // Все упоминания включают новости; строгий режим — только is_news = 0.
+    // 0.0 также допустим при экспорте числового столбца в CSV.
+    if (state.supportOnly && !/^0(?:\.0+)?$/.test(String(item.is_news ?? "").trim())) {
+        return false;
+    }
 
     if (state.contestsOnly && !isContest(item)) {
         return false;
@@ -789,17 +971,9 @@ function matchesFilters(item) {
      * Дата выпуска дайджеста
      */
 
-    if (state.issueFrom || state.issueTo) {
-
-        const issue = getIssueDate(item);
-
-        if (
-            !issue ||
-            (state.issueFrom && issue < state.issueFrom) ||
-            (state.issueTo && issue > state.issueTo)
-        ) {
-            return false;
-        }
+    if (!matchesIssuePeriod(item, state.issueFrom, state.issueTo) ||
+        !matchesIssueMonths(item, state.issueMonths)) {
+        return false;
     }
 
 
@@ -1311,6 +1485,9 @@ function render() {
 
         render
     );
+
+    // Месяцы выпуска — только в полной панели, в самом конце.
+    buildIssueMonthSelect(document.getElementById("issueMonthChips"));
 }
 
 
@@ -1318,299 +1495,93 @@ function render() {
    Детальная информация
    ========================================================= */
 
+// Пропускаем незаполненные значения только в центральной карточке.
+// Фильтры, исходная база и формирование PDF остаются без изменений.
+function hasDetailValue(value) {
+    const text = String(value ?? "").trim();
+    return text !== "" &&
+        !/^[-–—−\s]+$/u.test(text) &&
+        !/^не\s+указано\.?$/iu.test(text);
+}
+
 function renderDetail(item) {
+    const pane = document.getElementById("detailPane");
+    if (!pane) return;
 
-    const pane =
-        document.getElementById("detailPane");
+    const title = item["Название события (если есть)"] || "Без названия";
+    const type = getTypes(item).filter(hasDetailValue).join(", ");
+    const kind = getKinds(item).filter(hasDetailValue).join(", ");
+    const spheres = getSpheres(item).filter(hasDetailValue);
+    const sphere = spheres.join(", ");
+    const operator = getOperators(item).filter(hasDetailValue).join(", ");
+    const groups = getGroups(item).filter(hasDetailValue).join(", ");
+    const link = item["Ссылка"] || "#";
 
-    if (!pane) {
-        return;
-    }
+    // Сохраняем исходный порядок полей, но не создаём строки без данных.
+    const fields = [
+        { label: "Месяц", value: item["Месяц"] },
+        { label: "Тип меры поддержки", value: type },
+        { label: "Вид меры поддержки", value: kind },
+        { label: "Группа отраслей", value: groups },
+        { label: "Дата публикации", value: item["Дата публикации"], valueClass: "mono" },
+        { label: "Отрасль экономики", value: sphere, wide: spheres.length > 3 },
+        {
+            label: "Срок проведения конкурса / начало действия НПА",
+            value: item["Срок проведения конкурса (начало) /начало действия НПА"],
+            valueClass: "mono"
+        },
+        {
+            label: "Срок проведения конкурса — окончание",
+            value: item["Срок проведения конкурса (окончание)"],
+            valueClass: "mono"
+        },
+        {
+            label: "Реквизиты НПА, регламентирующего поддержку",
+            value: item["Реквизиты НПА, регламентирующего поддержку"]
+        },
+        { label: "Оператор меры поддержки / инициатор", value: operator },
+        { label: "Получатели меры", value: item["Получатели меры"], valueClass: "multiline" },
+        {
+            label: "Размер оказываемой поддержки",
+            value: item["Размер оказываемой поддержки"],
+            valueClass: "multiline",
+            fullWidth: true
+        }
+    ];
 
+    const rows = fields.filter(field => hasDetailValue(field.value)).map(field => `
+        <div class="meta-item${field.wide ? " wide" : ""}"${field.fullWidth ? ' style="grid-column:1/-1"' : ""}>
+            <div class="k">${field.label}</div>
+            <div class="v${field.valueClass ? " " + field.valueClass : ""}">${String(field.value).trim()}</div>
+        </div>
+    `).join("");
 
-    const title =
-        item[
-            "Название события (если есть)"
-        ] || "Без названия";
-
-    const npa =
-        item["НПА"] || "не указано";
-
-    const npaDetails =
-        item[
-            "Реквизиты НПА, регламентирующего поддержку"
-        ] || "не указано";
-
-    const type =
-        getType(item) || "—";
-
-    const kind =
-        getKind(item) || "—";
-
-    const publicationDate =
-        item[
-            "Дата публикации"
-        ] || "—";
-
-    const startDate =
-        item[
-            "Срок проведения конкурса (начало) /начало действия НПА"
-        ] || "—";
-
-    const endDate =
-        item[
-            "Срок проведения конкурса (окончание)"
-        ] || "—";
-
-    const spheres =
-        getSpheres(item);
-
-    const sphere =
-        spheres.join(", ") || "—";
-
-    // в шапке карточки первые три отрасли, полный список ниже
-    const sphereTags =
-        spheres.slice(0, 3)
-            .map(s => `<span class="tag">${s}</span>`)
-            .join("") +
-        (spheres.length > 3
-            ? `<span class="tag-more">ещё ${spheres.length - 3}</span>`
-            : "");
-
-    const operator =
-        getOperators(item).join(", ") || "—";
-
-    const recipients =
-        item[
-            "Получатели меры"
-        ] || "—";
-
-    const amount =
-        item[
-            "Размер оказываемой поддержки"
-        ] || "—";
-
-    const month =
-        item["Месяц"] || "—";
-
-    const link =
-        item["Ссылка"] || "#";
-
+    // В шапке показываем не более трёх указанных отраслей.
+    const sphereTags = spheres.slice(0, 3)
+        .map(s => `<span class="tag">${s}</span>`)
+        .join("") +
+        (spheres.length > 3 ? `<span class="tag-more">ещё ${spheres.length - 3}</span>` : "");
+    const stamps = (type ? `<span class="stamp">${type}</span>` : "") + sphereTags;
+    const summary = String(item["summary"] ?? "").trim();
 
     pane.innerHTML = `
         <div class="detail-fit">
-
-        <div class="detail-stamp-row">
-
-            ${
-                type !== "—"
-                    ? `
-                        <span class="stamp">
-                            ${type}
-                        </span>
-                    `
-                    : ""
-            }
-
-            ${sphereTags}
-
-        </div>
-
-
-        <h1 class="detail-title">
-            ${title}
-        </h1>
-
-
-        <div class="detail-meta">
-
-
-            <div class="meta-item">
-
-                <div class="k">
-                    Месяц
-                </div>
-
-                <div class="v">
-                    ${month}
-                </div>
-
+            ${stamps ? `<div class="detail-stamp-row">${stamps}</div>` : ""}
+            <h1 class="detail-title">${title}</h1>
+            ${hasDetailValue(summary) ? `<div class="detail-section detail-summary"><p></p></div>` : ""}
+            ${rows ? `<div class="detail-meta">${rows}</div>` : ""}
+            <div class="detail-actions">
+                <a class="btn btn-primary source-btn"
+                   href="${link}" target="_blank" rel="noopener">
+                    Открыть источник ↗
+                </a>
             </div>
-
-
-            <div class="meta-item">
-
-                <div class="k">
-                    Тип меры поддержки
-                </div>
-
-                <div class="v">
-                    ${type}
-                </div>
-
-            </div>
-
-
-            <div class="meta-item">
-
-                <div class="k">
-                    Вид меры поддержки
-                </div>
-
-                <div class="v">
-                    ${kind}
-                </div>
-
-            </div>
-
-            ${
-                "Группа отраслей" in item
-                    ? `<div class="meta-item">
-                <div class="k">Группа отраслей</div>
-                <div class="v">${getGroups(item).join(", ") || "—"}</div>
-            </div>`
-                    : ""
-            }
-
-
-            <div class="meta-item">
-
-                <div class="k">
-                    Дата публикации
-                </div>
-
-                <div class="v mono">
-                    ${publicationDate}
-                </div>
-
-            </div>
-
-
-            <div class="meta-item${spheres.length > 3 ? " wide" : ""}">
-
-                <div class="k">
-                    Отрасль экономики
-                </div>
-
-                <div class="v">
-                    ${sphere}
-                </div>
-
-            </div>
-
-
-            <div class="meta-item">
-
-                <div class="k">
-                    Срок проведения конкурса /
-                    начало действия НПА
-                </div>
-
-                <div class="v mono">
-                    ${startDate}
-                </div>
-
-            </div>
-
-
-            <div class="meta-item">
-
-                <div class="k">
-                    Срок проведения конкурса —
-                    окончание
-                </div>
-
-                <div class="v mono">
-                    ${endDate}
-                </div>
-
-            </div>
-
-
-            <!--<div class="meta-item">
-
-                <div class="k">
-                    НПА
-                </div>
-
-                <div class="v">
-                    ${npa}
-                </div> 
-
-            </div> -->
-
-
-            <div class="meta-item">
-
-                <div class="k">
-                    Реквизиты НПА,
-                    регламентирующего поддержку
-                </div>
-
-                <div class="v">
-                    ${npaDetails}
-                </div>
-
-            </div>
-
-
-            <div class="meta-item">
-
-                <div class="k">
-                    Оператор меры поддержки /
-                    инициатор
-                </div>
-
-                <div class="v">
-                    ${operator}
-                </div>
-
-            </div>
-
-
-            <div class="meta-item">
-
-                <div class="k">
-                    Получатели меры
-                </div>
-
-                <div class="v multiline">${recipients.trim()}</div>
-
-            </div>
-
-
-            <div
-                class="meta-item"
-                style="grid-column:1/-1"
-            >
-
-                <div class="k">
-                    Размер оказываемой поддержки
-                </div>
-
-                <div class="v multiline">${amount.trim()}</div>
-
-            </div>
-
-
-        </div>
-
-
-        <div class="detail-actions">
-
-            <a
-                class="btn btn-primary source-btn"
-                href="${link}"
-                target="_blank"
-                rel="noopener"
-            >
-                Открыть источник ↗
-            </a>
-
-        </div>
-
         </div><!-- /.detail-fit -->
     `;
+
+    // Summary is plain text from the selected CSV row, not HTML.
+    const summaryText = pane.querySelector(".detail-summary p");
+    if (summaryText) summaryText.textContent = summary;
 }
 
 //==============================Фильтры=================================
@@ -1648,14 +1619,20 @@ const issueFrom =
 const issueTo =
     document.getElementById("issueTo");
 
+function clearIssueDates() {
+    state.issueFrom = "";
+    state.issueTo = "";
+    if (issueFrom) issueFrom.value = "";
+    if (issueTo) issueTo.value = "";
+}
+
 [[issueFrom, "issueFrom"], [issueTo, "issueTo"]].forEach(([el, key]) => {
 
     if (!el) return;
 
     el.addEventListener("change", e => {
-
         state[key] = e.target.value;
-
+        if (e.target.value) state.issueMonths.clear();
         render();
     });
 });
@@ -1829,6 +1806,26 @@ if (npaFilter) {
    Сброс фильтров
    ========================================================= */
 
+// Оба переключателя управляют одним состоянием.
+const mentionModeInputs = [...document.querySelectorAll("input[data-mention-mode]")];
+
+function syncMentionMode() {
+    mentionModeInputs.forEach(input => {
+        input.checked = (input.value === "support") === state.supportOnly;
+    });
+}
+
+mentionModeInputs.forEach(input => {
+    input.addEventListener("change", () => {
+        if (!input.checked) return;
+        state.supportOnly = input.value === "support";
+        syncMentionMode();
+        if (DATA.length) render();
+    });
+});
+
+syncMentionMode();
+
 const resetFilters =
     document.getElementById("resetFilters");
 
@@ -1852,11 +1849,8 @@ if (resetFilters) {
 
             state.pubFrom = "";
             state.pubTo = "";
-            state.issueFrom = "";
-            state.issueTo = "";
-
-            if (issueFrom) issueFrom.value = "";
-            if (issueTo) issueTo.value = "";
+            state.issueMonths.clear();
+            clearIssueDates();
 
             state.startFrom = "";
             state.startTo = "";
@@ -1868,6 +1862,8 @@ if (resetFilters) {
 
             state.npa = "";
             state.contestsOnly = false;
+            state.supportOnly = false;
+            syncMentionMode();
 
             if (pubFrom) {
                 pubFrom.value = "";

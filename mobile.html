@@ -9,7 +9,7 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Montserrat:wght@400;500;600;700&family=Rubik:wght@400;500;600;700&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="css/style.css">
+<link rel="stylesheet" href="css/style.css?v=20261223-detail-summary">
 
 <script>
   // Широкий экран — на десктопную версию (зеркально редиректу в index.html)
@@ -131,6 +131,7 @@
   .detail-stamp-row{ max-width: none; padding: 16px 16px 0; }
   .detail-meta{ grid-template-columns: 1fr; max-width: none; padding: 8px 16px; }
   .detail-section{ max-width: none; padding: 16px; }
+  .detail-summary{ margin-bottom: 10px; }
   .detail-head{ flex-wrap: wrap; }
   .detail-actions .btn{ justify-content: center; }
 
@@ -213,6 +214,13 @@
           <summary class="multi-filter-trigger"><span>Группа отраслей</span><span class="multi-filter-count" aria-live="polite"></span></summary>
           <div class="multi-filter-options" id="quickGroupChips"></div>
         </details>
+        <div class="mode-switch quick-mention-switch" hidden role="radiogroup" aria-label="Упоминания и меры поддержки">
+          <input type="radio" name="quickMentionMode" id="quickMentionAll" value="all" data-mention-mode checked>
+          <label for="quickMentionAll">Все упоминания</label>
+          <input type="radio" name="quickMentionMode" id="quickMentionSupport" value="support" data-mention-mode>
+          <label for="quickMentionSupport">Только меры поддержки</label>
+          <span class="mode-thumb" aria-hidden="true"></span>
+        </div>
         <div class="quick-filter-actions">
           <button class="reset-link" id="quickResetFilters" type="button">Сбросить всё</button>
           <button class="filters-toggle" id="filtersToggle" type="button" aria-controls="filtersPane" aria-expanded="false">Все фильтры</button>
@@ -249,6 +257,13 @@
         <label for="modeAll">Все меры поддержки</label>
         <input type="radio" name="showMode" id="modeContest" value="contest">
         <label for="modeContest">Только конкурсы</label>
+        <span class="mode-thumb" aria-hidden="true"></span>
+      </div>
+      <div class="mode-switch full-mention-switch" role="radiogroup" aria-label="Упоминания и меры поддержки">
+        <input type="radio" name="fullMentionMode" id="fullMentionAll" value="all" data-mention-mode checked>
+        <label for="fullMentionAll">Все упоминания</label>
+        <input type="radio" name="fullMentionMode" id="fullMentionSupport" value="support" data-mention-mode>
+        <label for="fullMentionSupport">Только меры поддержки</label>
         <span class="mode-thumb" aria-hidden="true"></span>
       </div>
     </fieldset>
@@ -316,6 +331,11 @@
     <details class="filter-group multi-filter" id="sphereDetails">
       <summary class="multi-filter-trigger"><span>Подотрасли</span><span class="multi-filter-count" aria-live="polite"></span></summary>
       <div class="multi-filter-options" id="sphereChips"></div>
+    </details>
+
+    <details class="filter-group multi-filter" id="issueMonthDetails">
+      <summary class="multi-filter-trigger"><span>Месяц выпуска дайджеста</span><span class="multi-filter-count" aria-live="polite"></span></summary>
+      <div class="multi-filter-options" id="issueMonthChips"></div>
     </details>
   </aside>
 
@@ -465,7 +485,7 @@
 <div id="printResults" class="print-only"></div>
 
 <script src="js/extras.js"></script>
-<script src="js/app3.js"></script>
+<script src="js/app3.js?v=20261223-detail-summary"></script>
 <script src="js/feedback.js?v=2"></script>
 
 <script>

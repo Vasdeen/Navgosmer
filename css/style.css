@@ -2501,3 +2501,28 @@ summary:focus-visible {
 .quick-mention-switch[hidden] {
   display: none !important;
 }
+
+/* Длинная подпись видеоинструкции помещается рядом с «Отладкой». */
+.footer-actions #videoInstructionBtn {
+  flex: 0 1 auto;
+  min-width: 0;
+  max-width: 100%;
+  white-space: normal;
+  overflow-wrap: anywhere;
+  line-height: 1.15;
+  padding: 5px 8px;
+  font-size: 13px;
+  text-align: center;
+}
+@media (min-width: 1201px) and (max-width: 1500px) {
+  .footer-actions #videoInstructionBtn { font-size: 12px; padding-inline: 5px; }
+  .footer-actions { gap: 8px; }
+}
+@media (max-width: 768px) {
+  .footer-actions #videoInstructionBtn {
+    min-height: 32px;
+    height: auto;
+    padding: 4px 6px;
+    font-size: 12px;
+  }
+}

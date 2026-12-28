@@ -1,4 +1,4 @@
-/* Интерактивная инструкция: девять шагов без внешних библиотек. */
+/* Интерактивная инструкция: пятнадцать шагов без внешних библиотек. */
 (function setupInstructionTour() {
     const start = document.getElementById("instructionBtn");
     if (!start) return;
@@ -7,48 +7,105 @@
 
     const steps = [
         {
+            id: "welcome",
+            audio: 1,
             title: "Добро пожаловать!",
             text: "Привет! Я — Навигатор мер поддержки. Сейчас мы научимся пользоваться сайтом и подбирать нужные меры."
         },
         {
+            id: "search",
+            audio: 2,
             title: "Поиск мер поддержки",
             text: "Вы можете осуществлять поиск по любым ключевым словам.",
             targets: () => [$(".searchwrap")]
         },
         {
+            id: "quick-filters",
+            audio: 3,
             title: "Быстрые фильтры",
             text: "Вы также можете воспользоваться одним из предложенных фильтров. Выберите нужные значения из выпадающего списка.",
             targets: () => [...all("#quickFilters .quick-filter"), ...all("#quickFilters .quick-filter[open] .multi-filter-options")]
         },
         {
+            id: "reset",
+            audio: 4,
             title: "Сброс фильтров",
             text: "Фильтры можно сбросить, тогда Ваш список мер вернётся в исходное состояние полного отображения.",
             targets: () => [$("#quickResetFilters")]
         },
         {
+            id: "filters",
+            audio: 5,
             title: "Все фильтры",
             text: "Для более детального подбора воспользуйтесь кнопкой «Все фильтры». Выберите нужные параметры и закройте панель фильтров.",
             targets: () => [$("#filtersToggle")]
         },
         {
+            id: "filter-contests",
+            filterTarget: ".mode-filter .mode-switch:first-of-type",
+            title: "Только конкурсы",
+            text: "Отдельное внимание стоит уделить дополнительным фильтрам. Если Вы не хотите видеть меры поддержки, информация о сроках которых ограничена или отсутствует, воспользуйтесь первым переключателем, чтобы отображать только конкурсы."
+        },
+        {
+            id: "filter-mentions",
+            filterTarget: "#filtersPane .full-mention-switch",
+            title: "Только меры поддержки",
+            text: "Если Вы не хотите видеть упоминания об уже прошедших или неактуальных на момент публикации мерах, а также их упоминаниях, воспользуйтесь вторым переключателем, чтобы исключить такие позиции."
+        },
+        {
+            id: "filter-subindustries",
+            filterTarget: "#sphereDetails > summary",
+            openDetails: "#sphereDetails",
+            title: "Подотрасли",
+            text: "Поле подотрасли, в отличие от группы отраслей, позволяет сделать более тонкую настройку."
+        },
+        {
+            id: "filter-date",
+            filterTarget: "#issueFrom",
+            filterGroup: true,
+            title: "Дата выпуска дайджеста",
+            text: "Сориентироваться во времени поможет фильтр даты выпуска дайджеста с точным выбором нужного диапазона публикации на сайте."
+        },
+        {
+            id: "filter-month",
+            filterTarget: "#issueMonthDetails > summary",
+            openDetails: "#issueMonthDetails",
+            title: "Месяц выпуска дайджеста",
+            text: "Альтернативно можно воспользоваться выпадающим списком, чтобы увидеть конкретные выпуски дайджеста по месяцам и годам."
+        },
+        {
+            id: "publications",
+            audio: 6,
             title: "Найденные публикации",
             text: "После применения фильтров перейдите к списку публикаций, в котором вы можете ознакомиться с найденными результатами.",
             targets: () => [$(".list-pane")]
         },
         {
+            id: "pdf",
+            audio: 7,
             title: "Скачать результаты в PDF",
             text: "Сформируйте документ по Вашему запросу. Нажмите на кнопку «Скачать результат поиска в PDF» и в поле «Принтер» в правом верхнем углу выберите «Сохранить как PDF».",
             targets: () => [$("#downloadResultsBtn")]
         },
         {
+            id: "preview",
+            audio: 8,
             title: "Просмотр меры поддержки",
             text: "Нажмите на интересующую Вас меру. Ознакомьтесь с информацией о мере: тип, вид поддержки, отрасли экономики, даты действия заявок при наличии и другое.",
             targets: () => [$(".list-pane")]
         },
         {
+            id: "source",
+            audio: 9,
             title: "Оригинальный источник",
             text: "Перейдите по ссылке на оригинальный источник информации о мере для продолжения работы с мероприятием.",
             targets: () => [$("#detailPane .source-btn")]
+        },
+        {
+            id: "feedback",
+            title: "Обратная связь",
+            text: "Пожалуйста, оставьте отзыв о сайте, заполнив форму. Это важно для нас!",
+            targets: () => [$("#feedbackBtn")]
         }
     ];
 
@@ -66,7 +123,7 @@
             <div class="tour-progress-track" aria-hidden="true"><span></span></div>
             <h2 id="tourTitle"></h2>
             <p id="tourText"></p>
-            <div class="tour-controls" style="gap:8px;margin:8px 0;flex-wrap:wrap;justify-content:flex-start">
+            <div class="tour-controls tour-audio-controls" style="gap:8px;margin:8px 0;flex-wrap:wrap;justify-content:flex-start">
                 <button type="button" class="tour-replay tour-back">Повторить озвучку</button>
                 <button type="button" class="tour-mute tour-back" aria-pressed="false">Выключить звук</button>
             </div>
@@ -92,6 +149,7 @@
     const audioBase = new URL("../assets/tour-audio/", document.currentScript.src);
     const mute = root.querySelector(".tour-mute");
     const replay = root.querySelector(".tour-replay");
+    const audioControls = root.querySelector(".tour-audio-controls");
     let soundEnabled = true;
     function stopNarration() {
         narration.pause();
@@ -99,8 +157,11 @@
     }
     function playNarration(index) {
         stopNarration();
-        if (!soundEnabled || index < 0) return;
-        narration.src = new URL(`step-${index + 1}.mp3`, audioBase).href;
+        // Номера старых аудиофайлов не зависят от позиции шага.
+        // У новых шагов поле audio пока отсутствует — звук не загружаем.
+        const audio = steps[index]?.audio;
+        if (!soundEnabled || !audio) return;
+        narration.src = new URL(`step-${audio}.mp3`, audioBase).href;
         narration.play().catch(() => {});
     }
     mute.addEventListener("click", () => {
@@ -127,6 +188,7 @@
     const chosen = () => $("#listItems .item.active");
     const source = () => $("#detailPane .source-btn");
     const detailVisible = () => !mobile() || !$("#detailWrap").hidden;
+    const stepId = () => steps[current]?.id;
 
     function closeFilters() {
         if (panelOpen()) $("#filtersClose")?.click();
@@ -152,6 +214,48 @@
     function reveal(el, block = "center") {
         if (!el || exposeWorkspace()) return;
         el.scrollIntoView({ block, inline: "nearest", behavior: "instant" });
+    }
+
+    function filterTarget(step) {
+        const el = $(step.filterTarget);
+        return step.filterGroup ? el?.closest(".filter-group") : el;
+    }
+
+    function filterTargets(step) {
+        if (!panelOpen()) return [$("#filtersToggle")];
+        const target = filterTarget(step);
+        const details = step.openDetails ? $(step.openDetails) : null;
+        const options = details?.open ? details.querySelector(".multi-filter-options") : null;
+        return [target, options].filter(Boolean);
+    }
+
+    function scrollFilterIntoView(step) {
+        const pane = $("#filtersPane");
+        const target = filterTarget(step);
+        if (!pane || !target || !panelOpen()) return;
+        const {top, height} = pane.getBoundingClientRect();
+        const rect = target.getBoundingClientRect();
+        // Прокручиваем только выдвижную панель. У раскрытого списка
+        // оставляем заголовок наверху, чтобы его пункты тоже были видны.
+        const offset = step.openDetails ? 14 : Math.max(14, (height - rect.height) / 2);
+        pane.scrollTop += rect.top - top - offset;
+    }
+
+    function prepareFilterStep(step) {
+        const toggle = $("#filtersToggle");
+        reveal(toggle);
+        if (!panelOpen()) toggle?.click();
+        all("#filtersPane details[open]").forEach(menu => menu.open = false);
+        if (step.openDetails) {
+            const details = $(step.openDetails);
+            if (details) details.open = true;
+        }
+        scrollFilterIntoView(step);
+        // Положение панели может измениться после прокрутки шапки.
+        const token = stepToken;
+        requestAnimationFrame(() => {
+            if (token === stepToken && stepId() === step.id) scrollFilterIntoView(step);
+        });
     }
 
     function visibleItem() {
@@ -188,7 +292,7 @@
         const token = stepToken;
         let attempts = 0;
         const openSource = () => {
-            if (current !== 8 || token !== stepToken) return;
+            if (stepId() !== "source" || token !== stepToken) return;
             if (chosen() && source() && detailVisible()) {
                 reveal(source());
                 return;
@@ -204,28 +308,32 @@
 
     function stateForStep() {
         const step = steps[current];
-        if (current === 4 && panelOpen()) {
+        if (step.id === "filters" && panelOpen()) {
             return {
                 title: "Все фильтры",
                 text: "Выберите нужные параметры в открывшейся панели. Закончив подбор, закройте панель фильтров кнопкой ×.",
                 targets: [mobile() ? $(".filters-head") : $("#filtersPane")]
             };
         }
-        if (current === 7 && inspecting && source() && detailVisible() && chosen()) {
+        if (step.id === "preview" && inspecting && source() && detailVisible() && chosen()) {
             return {
                 title: "Информация о мере",
                 text: "Ознакомьтесь с информацией о мере: тип, вид поддержки, отрасли экономики, даты действия заявок при наличии и другое.",
                 targets: [mobile() ? $(".detail-title") : ($("#detailPane .detail-fit") || $("#detailPane"))]
             };
         }
-        if (current === 8 && !(chosen() && source() && detailVisible())) {
+        if (step.id === "source" && !(chosen() && source() && detailVisible())) {
             return {
                 title: "Оригинальный источник",
                 text: "По текущему запросу нет выбранной меры. Сбросьте фильтры или измените поиск, вернитесь к списку и выберите публикацию.",
                 targets: [$("#quickResetFilters")]
             };
         }
-        return { title: step.title, text: step.text, targets: step.targets?.() || [] };
+        return {
+            title: step.title,
+            text: step.text,
+            targets: step.filterTarget ? filterTargets(step) : (step.targets?.() || [])
+        };
     }
 
     function visibleBounds(elements) {
@@ -323,16 +431,19 @@
     function go(index) {
         if (index < 0 || index >= steps.length) return;
         const previous = current;
-        if (previous === 4 && index !== 4) closeFilters();
+        const previousStep = steps[previous];
+        const step = steps[index];
         all("#quickFilters .quick-filter[open]").forEach(menu => menu.open = false);
         clearTimeout(sourceTimer);
         stepToken++;
         current = index;
+        audioControls.style.display = step.audio ? "" : "none";
         playNarration(index);
         if (previous >= 0 && index > previous) resetStep();
-        if (index === 7) inspecting = previous === 8 && !!(chosen() && source() && detailVisible());
-        if (index === 5 || index === 6 || (index === 7 && !inspecting)) ensureList();
-        if (index !== 4) closeFilters();
+        if (step.id === "preview") inspecting = previousStep?.id === "source" && !!(chosen() && source() && detailVisible());
+        if (step.id === "publications" || step.id === "pdf" || (step.id === "preview" && !inspecting)) ensureList();
+        if (step.filterTarget) prepareFilterStep(step);
+        else if (step.id !== "filters" || previousStep?.filterTarget) closeFilters();
         root.hidden = false;
         stepLabel.textContent = "Шаг " + (index + 1) + " из " + steps.length;
         track.style.width = ((index + 1) / steps.length * 100) + "%";
@@ -340,10 +451,15 @@
         next.textContent = index === steps.length - 1 ? "Завершить" : "Далее";
         positionKey = "";
         lastContent = "";
-        if (index === 8) prepareSource();
-        else if (index > 0) {
+        if (step.id === "source") prepareSource();
+        else if (step.id === "feedback") {
+            ensureList();
+            // Кнопка находится в баннере, а не в рабочей области.
+            $("#feedbackBtn")?.scrollIntoView({ block: "center", inline: "nearest", behavior: "instant" });
+        }
+        else if (index > 0 && !step.filterTarget) {
             const target = stateForStep().targets[0];
-            reveal(target, index === 5 || index === 7 ? "start" : "center");
+            reveal(target, step.id === "publications" || step.id === "preview" ? "start" : "center");
         }
         cancelAnimationFrame(raf);
         tick();
@@ -352,13 +468,13 @@
 
     function finish() {
         if (current < 0) return;
-        const wasStep = current;
+        const wasStep = steps[current];
         current = -1;
         stopNarration();
         clearTimeout(sourceTimer);
         cancelAnimationFrame(raf);
         root.hidden = true;
-        if (wasStep === 4 && !initialPanelOpen) closeFilters();
+        if ((wasStep.id === "filters" || wasStep.filterTarget) && !initialPanelOpen) closeFilters();
         all("#quickFilters .quick-filter[open]").forEach(menu => menu.open = false);
         // Возвращаем фокус к кнопке запуска без прокрутки к баннеру.
         start.focus({ preventScroll: true });
@@ -369,6 +485,9 @@
         inspecting = false;
         go(0);
     });
+    $("#feedbackBtn")?.addEventListener("click", () => {
+        if (stepId() === "feedback") finish();
+    }, true);
     back.addEventListener("click", () => go(current - 1));
     next.addEventListener("click", () => current === steps.length - 1 ? finish() : go(current + 1));
     root.querySelector(".tour-close").addEventListener("click", finish);
@@ -383,7 +502,7 @@
         }
     }, true);
     document.addEventListener("click", event => {
-        if (current !== 7 || !(event.target instanceof Element) || !event.target.closest("#listItems .item")) return;
+        if (stepId() !== "preview" || !(event.target instanceof Element) || !event.target.closest("#listItems .item")) return;
         inspecting = true;
         if (!mobile()) requestAnimationFrame(() => reveal($("#detailPane")));
     }, true);

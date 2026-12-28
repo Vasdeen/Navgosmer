@@ -9,7 +9,7 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Montserrat:wght@400;500;600;700&family=Rubik:wght@400;500;600;700&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="css/style.css?v=20261223-detail-summary">
+<link rel="stylesheet" href="css/style.css?v=20261228-swap-actions">
 
 <script>
   // Широкий экран — на десктопную версию (зеркально редиректу в index.html)
@@ -177,18 +177,15 @@
         </div>
       </div>
       <div class="instruction-actions">
-      <button class="banner-video-btn" id="videoInstructionBtn" type="button" aria-haspopup="dialog">
-        <span class="video-play-icon" aria-hidden="true"></span>
-        СМОТРЕТЬ ВИДЕОИНСТРУКЦИЮ
-      </button>
-      <button class="banner-video-btn" id="instructionBtn" type="button" aria-haspopup="dialog">ПРОЙТИ ПО ШАГАМ</button>
+      <button class="banner-video-btn" id="feedbackBtn" type="button" aria-haspopup="dialog">ОСТАВИТЬ ОТЗЫВ</button>
+      <button class="banner-video-btn" id="instructionBtn" type="button" aria-haspopup="dialog">ПРОЙТИ ПО ШАГАМ ИНСТРУКЦИИ</button>
       </div>
     </div>
 
     <!-- Информационное поле: замените текст внутри .banner-info своим текстом. -->
     <div class="banner-info" id="bannerInfo">
       <p>Навигатор мер поддержки - это интерактивная база регулярно обновляемых мер поддержки (федеральных) с возможностью гибкого фильтрации и аналитики для внутреннего использования, формирующая на выходе индивидуальный документ PDF.</p>
-      <p class="banner-info-callout"><strong>Посмотрите видеоинструкцию или пройдите обучение по шагам.</strong></p>
+      <p class="banner-info-callout"><strong>Посмотрите видеоинструкцию внизу страницы или пройдите обучение по шагам.</strong></p>
     </div>
   </section>
 
@@ -388,7 +385,7 @@
 							<img class="footer-brand" src="assets/footer-logo.png" width="312" height="172" alt="Центр стратегических разработок Республики Башкортостан">
 						</a>
             <div class="footer-actions">
-              <button class="version-btn feedback-btn" id="feedbackBtn" type="button" title="Обратная связь" aria-label="Обратная связь">Отзыв</button>
+              <button class="version-btn footer-video-btn" id="videoInstructionBtn" type="button" title="Смотреть видеоинструкцию" aria-haspopup="dialog">Смотреть видеоинструкцию</button>
               <button class="version-btn" id="versionBtn" type="button">Отладка</button>
             </div>
 					</div>
@@ -554,7 +551,7 @@
   }).observe(versionOv, { attributes: true, attributeFilter: ["class"] });
 })();
 </script>
-<script src="js/tour.js"></script>
+<script src="js/tour.js?v=20261228-feedback-step"></script>
 <script src="js/video-instruction.js"></script>
 </body>
 </html>

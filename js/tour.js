@@ -42,18 +42,21 @@
         },
         {
             id: "filter-contests",
+            audio: 10,
             filterTarget: ".mode-filter .mode-switch:first-of-type",
             title: "Только конкурсы",
             text: "Отдельное внимание стоит уделить дополнительным фильтрам. Если Вы не хотите видеть меры поддержки, информация о сроках которых ограничена или отсутствует, воспользуйтесь первым переключателем, чтобы отображать только конкурсы."
         },
         {
             id: "filter-mentions",
+            audio: 11,
             filterTarget: "#filtersPane .full-mention-switch",
             title: "Только меры поддержки",
             text: "Если Вы не хотите видеть упоминания об уже прошедших или неактуальных на момент публикации мерах, а также их упоминаниях, воспользуйтесь вторым переключателем, чтобы исключить такие позиции."
         },
         {
             id: "filter-subindustries",
+            audio: 12,
             filterTarget: "#sphereDetails > summary",
             openDetails: "#sphereDetails",
             title: "Подотрасли",
@@ -61,6 +64,7 @@
         },
         {
             id: "filter-date",
+            audio: 13,
             filterTarget: "#issueFrom",
             filterGroup: true,
             title: "Дата выпуска дайджеста",
@@ -68,6 +72,7 @@
         },
         {
             id: "filter-month",
+            audio: 14,
             filterTarget: "#issueMonthDetails > summary",
             openDetails: "#issueMonthDetails",
             title: "Месяц выпуска дайджеста",
@@ -103,6 +108,7 @@
         },
         {
             id: "feedback",
+            audio: 15,
             title: "Обратная связь",
             text: "Пожалуйста, оставьте отзыв о сайте, заполнив форму. Это важно для нас!",
             targets: () => [$("#feedbackBtn")]
@@ -157,8 +163,8 @@
     }
     function playNarration(index) {
         stopNarration();
-        // Номера старых аудиофайлов не зависят от позиции шага.
-        // У новых шагов поле audio пока отсутствует — звук не загружаем.
+        // Номера аудиофайлов не зависят от позиции шага.
+        // Озвучка привязана к шагу через поле audio.
         const audio = steps[index]?.audio;
         if (!soundEnabled || !audio) return;
         narration.src = new URL(`step-${audio}.mp3`, audioBase).href;
@@ -454,8 +460,16 @@
         if (step.id === "source") prepareSource();
         else if (step.id === "feedback") {
             ensureList();
-            // Кнопка находится в баннере, а не в рабочей области.
-            $("#feedbackBtn")?.scrollIntoView({ block: "center", inline: "nearest", behavior: "instant" });
+            // Возвращаем страницу к началу: закреплённая рабочая область
+            // иначе может удерживать баннер выше видимой части окна.
+            window.scrollTo({ top: 0, left: 0, behavior: "instant" });
+            // Повторяем после пересчёта размеров закрытой карточки/фильтров.
+            const token = stepToken;
+            requestAnimationFrame(() => {
+                if (token === stepToken && stepId() === "feedback") {
+                    window.scrollTo({ top: 0, left: 0, behavior: "instant" });
+                }
+            });
         }
         else if (index > 0 && !step.filterTarget) {
             const target = stateForStep().targets[0];

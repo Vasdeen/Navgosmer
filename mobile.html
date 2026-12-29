@@ -9,7 +9,7 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Montserrat:wght@400;500;600;700&family=Rubik:wght@400;500;600;700&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="css/style.css?v=20261228-swap-actions">
+<link rel="stylesheet" href="css/style.css?v=20261229-banner-callout">
 
 <script>
   // Широкий экран — на десктопную версию (зеркально редиректу в index.html)
@@ -185,7 +185,7 @@
     <!-- Информационное поле: замените текст внутри .banner-info своим текстом. -->
     <div class="banner-info" id="bannerInfo">
       <p>Навигатор мер поддержки - это интерактивная база регулярно обновляемых мер поддержки (федеральных) с возможностью гибкого фильтрации и аналитики для внутреннего использования, формирующая на выходе индивидуальный документ PDF.</p>
-      <p class="banner-info-callout"><strong>Посмотрите видеоинструкцию внизу страницы или пройдите обучение по шагам.</strong></p>
+      <p class="banner-info-callout"><strong>Пройдите обучение по шагам инструкции.</strong></p>
     </div>
   </section>
 
@@ -523,7 +523,7 @@
     setListCollapsed(true);
     detailWrap.hidden = false;
     setTimeout(function () {
-      detailWrap.scrollIntoView({ behavior: "smooth", block: "start" });
+      if (!detailWrap.hidden) detailWrap.scrollIntoView({ behavior: "smooth", block: "start" });
     }, 50);
   }
   function hideDetail() {
@@ -551,7 +551,7 @@
   }).observe(versionOv, { attributes: true, attributeFilter: ["class"] });
 })();
 </script>
-<script src="js/tour.js?v=20261228-feedback-step"></script>
+<script src="js/tour.js?v=20261229-feedback-scroll"></script>
 <script src="js/video-instruction.js"></script>
 </body>
 </html>
